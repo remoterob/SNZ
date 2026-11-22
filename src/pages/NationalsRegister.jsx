@@ -350,6 +350,29 @@ export default function NationalsRegister() {
         return
       }
 
+      // Also catch the "both partners register each other" case: you're
+      // already diver 2/3 on someone else's team, or the partner you named is
+      // already on a team (as any diver). Without this, two captains each
+      // create + pay for a duplicate team and each shows the other as unpaid.
+      const me = session.user.id
+      const ids = [me, p2Member?.id].filter(Boolean).join(',')
+      const { data: linkedTeams } = await supabase
+        .from('comp_teams')
+        .select('id, team_name, diver1_member_id, diver2_member_id, diver3_member_id')
+        .eq('competition_id', compCheck.id)
+        .is('withdrawn_at', null)
+        .or(`diver1_member_id.in.(${ids}),diver2_member_id.in.(${ids}),diver3_member_id.in.(${ids})`)
+      const clash = (linkedTeams || [])[0]
+      if (clash) {
+        const meOnIt = [clash.diver1_member_id, clash.diver2_member_id, clash.diver3_member_id].includes(me)
+        setErrors([meOnIt
+          ? `You're already on team "${clash.team_name}" for Nationals 2027 — your partner has registered you. Check your email for a link to confirm and pay your share, or contact SNZ if this looks wrong.`
+          : `Your partner is already on team "${clash.team_name}" for Nationals 2027. If that's your team, use the confirm link in your email to pay your share rather than registering again.`])
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+        setSubmitting(false)
+        return
+      }
+
       const nationalsEvents = {
         ...Object.fromEntries(Object.entries(teamEvents).filter(([, v]) => v)),
         womens: bothWomen,
