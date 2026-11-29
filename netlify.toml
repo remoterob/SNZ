@@ -19,6 +19,11 @@
   function = "comp-seo"
   path = "/catfish"
 
+# Shared recipe links — og: preview (photo + title) for WhatsApp/Facebook.
+[[edge_functions]]
+  function = "recipe-seo"
+  path = "/inspiration/*"
+
 [[redirects]]
   from = "/sitemap.xml"
   to = "/.netlify/functions/sitemap"

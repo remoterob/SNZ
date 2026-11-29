@@ -1257,6 +1257,7 @@ export default function App() {
       <Route path="/big-fish/sponsor" element={<BigFishSponsorPage />} />
       {/* Inspiration / Community Recipes */}
       <Route path="/inspiration"          element={<InspirationPage />} />
+      <Route path="/inspiration/:recipeId" element={<InspirationPage />} />
       {/* Fish Bingo */}
       <Route path="/bingo"                element={<BingoApp />} />
       <Route path="/bingo/diver"          element={<BingoDiverPage />} />

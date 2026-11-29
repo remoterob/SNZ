@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useMemberSession } from '../components/MemberAuthGate'
 import { notify } from '../utils/toasts'
@@ -54,6 +54,7 @@ async function makeThumbnail(file, maxWidth = 500) {
 // ── Main page ─────────────────────────────────────────────────────────────────
 export default function InspirationPage() {
   const navigate = useNavigate()
+  const { recipeId } = useParams()
   const { session, member } = useMemberSession()
   const isActiveMember = !!session && member?.membership_status === 'active'
 
@@ -111,6 +112,22 @@ export default function InspirationPage() {
   }, [recipes, search])
 
   const toggleComments = (id) => setExpanded(expanded === id ? null : id)
+
+  // Deep link (/inspiration/:recipeId) — once the list has loaded, scroll the
+  // shared recipe into view. Runs once per id so filtering afterwards doesn't
+  // keep yanking the page back.
+  const scrolledFor = useRef(null)
+  useEffect(() => {
+    if (!recipeId || loading || scrolledFor.current === recipeId) return
+    scrolledFor.current = recipeId
+    if (!recipes.some(r => r.id === recipeId)) {
+      notify('That recipe is no longer available.', 'error')
+      return
+    }
+    requestAnimationFrame(() => {
+      document.getElementById(`recipe-${recipeId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
+  }, [recipeId, loading, recipes])
 
   return (
     <div className="min-h-screen bg-white">
@@ -214,6 +231,7 @@ export default function InspirationPage() {
                 session={session}
                 member={member}
                 isActiveMember={isActiveMember}
+                highlighted={r.id === recipeId}
                 expanded={expanded === r.id}
                 onToggleComments={() => toggleComments(r.id)}
               />
@@ -226,12 +244,28 @@ export default function InspirationPage() {
 }
 
 // ── Recipe card ───────────────────────────────────────────────────────────────
-function RecipeCard({ recipe: r, session, member, isActiveMember, expanded, onToggleComments }) {
+function RecipeCard({ recipe: r, session, member, isActiveMember, highlighted, expanded, onToggleComments }) {
   const [comments,       setComments]       = useState([])
   const [commentsLoaded, setCommentsLoaded] = useState(false)
   const [draft,          setDraft]          = useState('')
   const [posting,        setPosting]        = useState(false)
-  const [descExpanded,   setDescExpanded]   = useState(false)
+  const [descExpanded,   setDescExpanded]   = useState(!!highlighted)
+
+  // Native share sheet on phones; copy-to-clipboard everywhere else.
+  const shareRecipe = async () => {
+    const url = `${window.location.origin}/inspiration/${r.id}`
+    const title = `${r.title} — SNZ Community Recipes`
+    if (navigator.share) {
+      try { await navigator.share({ title, text: `${r.title} (${r.species})`, url }); return }
+      catch (e) { if (e?.name === 'AbortError') return }
+    }
+    try {
+      await navigator.clipboard.writeText(url)
+      notify('Recipe link copied.', 'success')
+    } catch {
+      window.prompt('Copy this link:', url)
+    }
+  }
 
   useEffect(() => {
     if (!expanded || commentsLoaded) return
@@ -266,7 +300,8 @@ function RecipeCard({ recipe: r, session, member, isActiveMember, expanded, onTo
   }
 
   return (
-    <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm flex flex-col">
+    <div id={`recipe-${r.id}`}
+      className={`bg-white border rounded-2xl overflow-hidden shadow-sm flex flex-col scroll-mt-6 ${highlighted ? 'border-blue-400 ring-4 ring-blue-200' : 'border-gray-200'}`}>
       {/* Photo */}
       {r.photo_url && (
         <a href={r.photo_url} target="_blank" rel="noopener noreferrer" className="relative block flex-shrink-0">
@@ -323,8 +358,14 @@ function RecipeCard({ recipe: r, session, member, isActiveMember, expanded, onTo
             </a>
           )}
           <button
-            onClick={onToggleComments}
+            onClick={shareRecipe}
             className="ml-auto text-xs text-gray-400 hover:text-gray-600 font-semibold transition flex items-center gap-1">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            Share
+          </button>
+          <button
+            onClick={onToggleComments}
+            className="text-xs text-gray-400 hover:text-gray-600 font-semibold transition flex items-center gap-1">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             {expanded ? 'Hide' : 'Comments'}
           </button>
