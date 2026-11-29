@@ -1895,36 +1895,44 @@ function StandardDivisionResults({ divId, comp, teams, fishLists, allWeighins, o
 }
 
 // ── Socials Tab ───────────────────────────────────────────────────
-// One card per team per division entered, so each division's result can be
-// posted on its own. Open uses the percentage-based board (which is also what
-// Women's and Silver Oldie are ranked off), everything else its own points.
+// One card per team. A pair entered in several divisions (e.g. Open, which
+// also places them on the Women's / Silver Oldie sub-boards) used to get a
+// separate, near-identical card per division with the same photo; now their
+// divisions and any medals are listed together on a single card. The score
+// shown is from their first division in STANDARD_DIVS order (Open first).
 function NationalsSocialsTab({ comp, teams, allWeighins }) {
-  const cards = []
+  const byTeam = new Map()
 
   for (const div of STANDARD_DIVS) {
-    const board = div.id === 'open' || div.derived
+    const isPct = div.id === 'open' || div.derived
+    const board = isPct
       ? openTeamLeaderboard(teams, allWeighins, div.id)
       : teamLeaderboard(teams, allWeighins, div.id)
 
     for (const row of board) {
-      const catchUrl = allWeighins.find(w => w.team_id === row.id && w.catch_photo_url)?.catch_photo_url || null
-      const heroUrl = catchUrl || row.team_photo_url || null
-      if (!heroUrl) continue
-      const divers = [row._d1?.name, row._d2?.name].filter(Boolean).join(' & ')
-      const score = row.total != null ? row.total : 0
-      const isPct = div.id === 'open' || div.derived
-      cards.push({
-        key: `${row.id}-${div.id}`,
-        suffix: div.id,
-        heroUrl,
-        teamPhotoUrl: row.team_photo_url || null,
-        teamName: row.team_name,
-        subtitle: divers,
-        statLine: [DIV_LABELS[div.id], row.rank ? medalFor(row.rank) : null].filter(Boolean).join(' · '),
-        scoreLine: isPct ? `${Number(score).toFixed(1)}%` : `${score} pts`,
-        usedFallback: !catchUrl,
-      })
+      if (!byTeam.has(row.id)) byTeam.set(row.id, { row, divs: [], isPct })
+      byTeam.get(row.id).divs.push({ id: div.id, rank: row.rank })
     }
+  }
+
+  const cards = []
+  for (const { row, divs, isPct } of byTeam.values()) {
+    const catchUrl = allWeighins.find(w => w.team_id === row.id && w.catch_photo_url)?.catch_photo_url || null
+    const heroUrl = catchUrl || row.team_photo_url || null
+    if (!heroUrl) continue
+    const divers = [row._d1?.name, row._d2?.name].filter(Boolean).join(' & ')
+    const score = row.total != null ? row.total : 0
+    cards.push({
+      key: `${row.id}-team`,
+      suffix: 'team',
+      heroUrl,
+      teamPhotoUrl: row.team_photo_url || null,
+      teamName: row.team_name,
+      subtitle: divers,
+      statLine: divs.map(d => [DIV_LABELS[d.id], d.rank ? medalFor(d.rank) : null].filter(Boolean).join(' ')).join(' · '),
+      scoreLine: isPct ? `${Number(score).toFixed(1)}%` : `${score} pts`,
+      usedFallback: !catchUrl,
+    })
   }
 
   return <SocialCardExporter comp={comp} cards={cards}
