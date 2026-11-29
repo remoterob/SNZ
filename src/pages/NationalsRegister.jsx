@@ -344,7 +344,7 @@ export default function NationalsRegister() {
         .is('withdrawn_at', null)
         .maybeSingle()
       if (existingTeam) {
-        setErrors([`You've already registered "${existingTeam.team_name}" for Nationals 2027. Check your email for payment/confirmation details, or contact SNZ if this looks wrong.`])
+        setErrors([`You've already registered "${existingTeam.team_name}" for Nationals 2027. If you haven't paid yet, go to My Registrations on your membership dashboard and tap "Pay now". Contact SNZ if this looks wrong.`])
         window.scrollTo({ top: 0, behavior: 'smooth' })
         setSubmitting(false)
         return
