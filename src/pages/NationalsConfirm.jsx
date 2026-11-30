@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useMemberSession, MemberAuthGate } from '../components/MemberAuthGate'
-import { findLaneClash, laneLabel } from '../lib/nationalsLanes'
+import { findLaneClash, laneLabel, ONE_TEAM_PER_LANE_MSG } from '../lib/nationalsLanes'
 
 const SNZ_BLUE = '#2B6CB0'
 const SNZ_DARK = '#1e3a5f'
@@ -13,9 +13,10 @@ const EVENT_LABELS = {
   // Women's is a free sub-division of the Open — not a billable team event.
   juniors: { label: '🌟 Junior Championship', individual: false },
   goldenoldie: { label: '🎖️ Golden Oldie', individual: false },
+  // Under 23 is a pairs comp on the Juniors day — a team event like Juniors.
+  under23: { label: '🎯 Under 23 Division', individual: false },
   photography_d2: { label: '📸 Snorkel Photography', individual: true },
   finswim_d2: { label: '🐟 Fin Swimming', individual: true },
-  under23_d2: { label: '🎯 Under 23 Division', individual: true },
   superdiver_d2: { label: '⭐ Super Diver', individual: false },
 }
 
@@ -59,7 +60,6 @@ export default function NationalsConfirm() {
   const [myEvents, setMyEvents] = useState({
     photography_d2: false,
     finswim_d2: false,
-    under23_d2: false,
   })
   const [jacket, setJacket] = useState({ gender: '', size: '' })
   const [shirt, setShirt] = useState({ gender: '', size: '' })
@@ -134,7 +134,6 @@ export default function NationalsConfirm() {
       setMyEvents({
         photography_d2: !!ev.photography_d2,
         finswim_d2: !!ev.finswim_d2,
-        under23_d2: !!ev.under23_d2,
       })
 
       // Pre-populate existing merch_d2 if any
@@ -253,9 +252,9 @@ export default function NationalsConfirm() {
     .filter(([key, ev]) => !ev.individual && teamEvents[key])
 
   // D2's own events (can toggle) — only on an Open/Juniors team. A Golden
-  // Oldie-only team can't carry Photography / Fin Swim / Under 23.
+  // Oldie / Under-23-only team can't carry Photography / Fin Swim.
   const teamAllowsIndividual = !!(teamEvents.open || teamEvents.juniors)
-  const individualEventKeys = teamAllowsIndividual ? ['photography_d2', 'finswim_d2', 'under23_d2'] : []
+  const individualEventKeys = teamAllowsIndividual ? ['photography_d2', 'finswim_d2'] : []
 
   // Calculate D2's total
   const calcTotal = () => {
@@ -326,7 +325,7 @@ export default function NationalsConfirm() {
         .or(`diver1_member_id.eq.${session.user.id},diver2_member_id.eq.${session.user.id},diver3_member_id.eq.${session.user.id}`)
       const clash = findLaneClash(myTeams, teamEvents, team.id)
       if (clash) {
-        setError(`You're already on team "${clash.team_name}" (${laneLabel(clash.nationals_event)}). Each diver can be in one Open team and one 60+ Boat team. Contact SNZ if you need to swap teams.`)
+        setError(`You're already on team "${clash.team_name}" (${laneLabel(clash.nationals_event)}). ${ONE_TEAM_PER_LANE_MSG} Contact SNZ if you need to swap teams.`)
         setSubmitting(false)
         return
       }
@@ -335,7 +334,6 @@ export default function NationalsConfirm() {
         ...teamEvents,
         photography_d2: teamAllowsIndividual && myEvents.photography_d2,
         finswim_d2: teamAllowsIndividual && myEvents.finswim_d2,
-        under23_d2: teamAllowsIndividual && myEvents.under23_d2,
         // Auto superdiver D2 if Open + Photo + FinSwim
         superdiver_d2: !!(teamEvents.open && myEvents.photography_d2 && myEvents.finswim_d2),
         // Women's sub-division (pairs) — both divers must be women. Now that D2 has
@@ -493,7 +491,6 @@ export default function NationalsConfirm() {
           {[
             { key: 'photography_d2', label: '📸 Snorkel Photography', desc: 'Required for Super Diver.' },
             { key: 'finswim_d2', label: '🐟 Fin Swimming', desc: 'Required for Super Diver.' },
-            { key: 'under23_d2', label: '🎯 Under 23 Division', desc: 'Ages 18–22 on day of competition.' },
           ].map(ev => {
             const f = getFee(ev.key)
             const selected = myEvents[ev.key]

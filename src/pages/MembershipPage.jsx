@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { supabase, isAdmin } from '../lib/supabase'
-import { findLaneClash, laneLabel } from '../lib/nationalsLanes'
+import { findLaneClash, laneLabel, ONE_TEAM_PER_LANE_MSG } from '../lib/nationalsLanes'
 
 // Short list of the Nationals events a team is entered in, so a diver with
 // two Nationals teams (Open + 60+ Boat) can tell the cards apart.
@@ -1182,7 +1182,7 @@ function MyCompetitions({ session, memberId, member, showToast }) {
           .or(`diver1_member_id.eq.${buddyLookup.id},diver2_member_id.eq.${buddyLookup.id},diver3_member_id.eq.${buddyLookup.id}`)
         const clash = findLaneClash(buddyTeams, team.nationals_event, team.id)
         if (clash) {
-          showToast(`${buddyLookup.name || d2Email} is already on team "${clash.team_name}" (${laneLabel(clash.nationals_event)}). Each diver can be in one Open team and one 60+ Boat team.`, 'error')
+          showToast(`${buddyLookup.name || d2Email} is already on team "${clash.team_name}" (${laneLabel(clash.nationals_event)}). ${ONE_TEAM_PER_LANE_MSG}`, 'error')
           return
         }
       }

@@ -1,32 +1,37 @@
-// Nationals entries live in two independent "lanes":
+// Nationals team events run on different days, each its own pairs comp, so a
+// diver may have a different partner for each. Entries live in three "lanes":
 //
-//   main — Open, Juniors, and the per-person events tied to them
-//          (Photography, Fin Swim, Under 23), plus solo/individual entries
-//   go   — Golden Oldie (60+ Boat Comp), which runs on its own day
+//   open    — 2-Day Open, plus the per-person Photography / Fin Swim that ride
+//             with it
+//   junior  — Juniors and Under 23 (both on the Juniors day)
+//   go      — Golden Oldie (60+ Boat Comp)
 //
-// A diver may be on at most ONE team per lane, so they can dive the Open with
-// one partner and the 60+ Boat Comp with another. A team entered in both
-// (e.g. Open + Golden Oldie together) occupies both lanes.
+// A diver may be on at most ONE team per lane. A team entered in several
+// (e.g. Open + Golden Oldie) occupies each of them.
 //
-// The same rule is enforced in the DB by the comp_teams_one_per_diver1_per_lane
-// index (migration 046) — keep the two in step.
+// The DB backstop is the comp_teams_one_per_diver1_per_lane index
+// (migrations 047/048) — keep the two in step.
 
-const PER_DIVER = ['photography', 'finswim', 'under23']
+const OPEN_PER_DIVER = ['photography', 'finswim']
+
+// Under 23 used to be stored per diver (under23_d1/_d2); it is now a pairs
+// event stored as a bare `under23` key. Accept both.
+export const hasUnder23 = (e) => !!(e?.under23 || e?.under23_d1 || e?.under23_d2)
 
 export function nationalsLanes(ev) {
   const e = ev || {}
+  let open = !!(e.open || OPEN_PER_DIVER.some(k => e[k] || e[`${k}_d1`] || e[`${k}_d2`]))
+  const junior = !!(e.juniors || hasUnder23(e))
   const go = !!e.goldenoldie
-  let main = !!(e.open || e.juniors || e.is_individual ||
-    PER_DIVER.some(k => e[k] || e[`${k}_d1`] || e[`${k}_d2`]))
-  // A team with nothing recognisable counts as main — the conservative default.
-  if (!main && !go) main = true
-  return { main, go }
+  // A team with nothing recognisable counts as open — the conservative default.
+  if (!open && !junior && !go) open = true
+  return { open, junior, go }
 }
 
 export function lanesOverlap(a, b) {
   const la = nationalsLanes(a)
   const lb = nationalsLanes(b)
-  return (la.main && lb.main) || (la.go && lb.go)
+  return (la.open && lb.open) || (la.junior && lb.junior) || (la.go && lb.go)
 }
 
 // First team in `teams` that would clash with a team entered for `events`.
@@ -35,7 +40,9 @@ export function findLaneClash(teams, events, excludeTeamId = null) {
 }
 
 export function laneLabel(events) {
-  const { main, go } = nationalsLanes(events)
-  if (main && go) return 'Open and 60+ Boat'
-  return go ? '60+ Boat (Golden Oldie)' : 'Open'
+  const { open, junior, go } = nationalsLanes(events)
+  return [open && 'Open', junior && 'Juniors / Under 23', go && '60+ Boat'].filter(Boolean).join(' + ')
 }
+
+export const ONE_TEAM_PER_LANE_MSG =
+  'Each diver can be in one Open team, one Juniors / Under 23 team and one 60+ Boat team.'

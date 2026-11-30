@@ -12,6 +12,8 @@ const TEAM_EVENTS = [
   { key: 'open', label: '🏆 2-Day Open Championship' },
   { key: 'juniors', label: '🌟 Junior Championship' },
   { key: 'goldenoldie', label: '🎖️ Golden Oldie' },
+  // Under 23 is a pairs comp on the Juniors day (stored as bare `under23`).
+  { key: 'under23', label: '🎯 Under 23 Division' },
 ]
 // Per-diver events: stored as `${key}_d1` / `${key}_d2` on nationals_event
 // for pairs teams. NationalsRegisterIndividual.jsx (solo entry — no partner)
@@ -21,7 +23,6 @@ const TEAM_EVENTS = [
 const PER_DIVER_EVENTS = [
   { key: 'photography', label: '📸 Snorkel Photography' },
   { key: 'finswim', label: '🐟 Fin Swimming' },
-  { key: 'under23', label: '🎯 Under 23 Division' },
 ]
 
 function resolveFeeCents(eventKey, categoryFees, isEarlyBird) {

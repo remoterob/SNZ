@@ -38,7 +38,7 @@ export function deriveOpenSubFlags(nationalsEvent, d1, d2, openStartDate) {
 
 export function isInDiv(team, divId) {
   const ev = team.nationals_event || {}
-  if (divId === 'under23') return !!(ev.under23_d1 || ev.under23_d2)
+  if (divId === 'under23') return !!(ev.under23 || ev.under23_d1 || ev.under23_d2)
   return !!ev[divId]
 }
 

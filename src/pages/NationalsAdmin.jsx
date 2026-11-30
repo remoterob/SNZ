@@ -20,8 +20,7 @@ const EVENT_LABELS = {
   womens: "🔱 Women's",
   juniors: '🌟 Juniors',
   goldenoldie: '🎖️ Golden Oldie',
-  under23_d1: '🎯 U23 D1',
-  under23_d2: '🎯 U23 D2',
+  under23: '🎯 Under 23',
   silveroldie: '🥈 Silver Oldie',
   photography_d1: '📸 Photo D1',
   photography_d2: '📸 Photo D2',
@@ -65,7 +64,7 @@ const DIV_LABELS = Object.fromEntries(STANDARD_DIVS.map(d => [d.id, d.label]))
 
 function isInDiv(team, divId) {
   const ev = team.nationals_event || {}
-  if (divId === 'under23') return !!(ev.under23_d1 || ev.under23_d2)
+  if (divId === 'under23') return !!(ev.under23 || ev.under23_d1 || ev.under23_d2)
   return !!ev[divId]
 }
 function teamsInDiv(teams, divId) { return teams.filter(t => isInDiv(t, divId)) }
@@ -393,8 +392,7 @@ function TeamModal({ team, compId, onClose, onSaved }) {
                 { key: 'womens', label: "🔱 Women's" },
                 { key: 'juniors', label: '🌟 Juniors' },
                 { key: 'goldenoldie', label: '🎖️ Golden Oldie' },
-                { key: 'under23_d1', label: '🎯 U23 — D1' },
-                { key: 'under23_d2', label: '🎯 U23 — D2' },
+                { key: 'under23', label: '🎯 Under 23' },
                 { key: 'silveroldie', label: '🥈 Silver Oldie' },
                 { key: 'photography_d1', label: '📸 Photo — D1' },
                 { key: 'photography_d2', label: '📸 Photo — D2' },

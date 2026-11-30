@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useMemberSession, MemberAuthGate } from '../components/MemberAuthGate'
 import SponsorBar, { HostedBy } from '../components/SponsorBar'
-import { findLaneClash, laneLabel } from '../lib/nationalsLanes'
+import { findLaneClash, laneLabel, ONE_TEAM_PER_LANE_MSG } from '../lib/nationalsLanes'
 
 const SNZ_BLUE = '#2B6CB0'
 const SNZ_DARK = '#1e3a5f'
@@ -31,8 +31,8 @@ const SUB_EVENTS = [
   },
   {
     id: 'under23', name: 'Under 23 Division', emoji: '🎯',
-    perDiver: true, groupWithTeam: true, baseFee: false, feeCents: 0,
-    desc: 'Individual — for divers aged 18–22 on the day of competition. Select for each eligible diver.',
+    perDiver: false, baseFee: false, feeCents: 0,
+    desc: 'Pairs competition on the Juniors day, for divers aged 18–22 on the day. Can be a different partner from your Open team — register it as its own team.',
     color: '#7c3aed', bgColor: '#faf5ff', borderColor: '#ddd6fe',
   },
   {
@@ -123,13 +123,12 @@ export default function NationalsRegister() {
   const [p2Error, setP2Error] = useState('')
 
   // Per-team event selection: { juniors: bool, over60: bool }
-  const [teamEvents, setTeamEvents] = useState({ open: false, juniors: false, goldenoldie: false })
+  const [teamEvents, setTeamEvents] = useState({ open: false, juniors: false, goldenoldie: false, under23: false })
 
   // Per-diver event selection: { photography: { d1: bool, d2: bool }, finswim: { d1: bool, d2: bool } }
   const [diverEvents, setDiverEvents] = useState({
     photography: { d1: false, d2: false },
     finswim: { d1: false, d2: false },
-    under23: { d1: false, d2: false },
   })
 
   // p2Status: null | 'active' | 'inactive' | 'not_found'
@@ -305,12 +304,12 @@ export default function NationalsRegister() {
     if (p2Error) e.push(p2Error)
     const anyEventSelected = Object.values(teamEvents).some(v => v) || Object.values(diverEvents).some(d => d.d1 || d.d2)
     if (!anyEventSelected) e.push('Please select at least one event')
-    // Photography / Fin Swim / Under 23 ride with the Open (or Juniors) team —
-    // a Golden-Oldie-only team can't carry them, or a diver on two teams could
-    // be entered (and charged) for them twice.
+    // Photography / Fin Swim ride with the Open (or Juniors) team — a 60+ or
+    // Under-23-only team can't carry them, or a diver on two teams could be
+    // entered (and charged) for them twice.
     const anyPerDiver = Object.values(diverEvents).some(d => d.d1 || d.d2)
     if (anyPerDiver && !teamEvents.open && !teamEvents.juniors) {
-      e.push('Photography, Fin Swimming and Under 23 must be entered together with the Open (or Juniors). Leave them off a Golden Oldie-only team.')
+      e.push('Photography and Fin Swimming must be entered together with the Open (or Juniors). Leave them off a Golden Oldie or Under 23-only team.')
     }
     if (!emergencyContact.trim()) e.push('Emergency contact name is required')
     if (!emergencyPhone.trim()) e.push('Emergency contact phone is required')
@@ -348,8 +347,6 @@ export default function NationalsRegister() {
         photography_d2: diverEvents.photography.d2,
         finswim_d1: diverEvents.finswim.d1,
         finswim_d2: diverEvents.finswim.d2,
-        under23_d1: diverEvents.under23?.d1 || false,
-        under23_d2: diverEvents.under23?.d2 || false,
         superdiver_d1: superDiverD1,
         superdiver_d2: superDiverD2,
       }
@@ -375,7 +372,7 @@ export default function NationalsRegister() {
           ? `You've already registered "${clash.team_name}" (${kind}) for Nationals 2027. If you haven't paid yet, go to My Registrations on your membership dashboard and tap "Pay now". Contact SNZ if this looks wrong.`
           : meOnIt
             ? `You're already on team "${clash.team_name}" (${kind}) for Nationals 2027 — your partner has registered you. Check your email for a link to confirm and pay your share, or contact SNZ if this looks wrong.`
-            : `Your partner is already on team "${clash.team_name}" (${kind}) for Nationals 2027. Each diver can be in one Open team and one 60+ Boat team. If that's your team, use the confirm link in your email rather than registering again.`])
+            : `Your partner is already on team "${clash.team_name}" (${kind}) for Nationals 2027. ${ONE_TEAM_PER_LANE_MSG} If that's your team, use the confirm link in your email rather than registering again.`])
         window.scrollTo({ top: 0, behavior: 'smooth' })
         setSubmitting(false)
         return
@@ -631,47 +628,7 @@ export default function NationalsRegister() {
           </div>
 
           {/* All events rendered in array order */}
-          {SUB_EVENTS.filter(e => !e.perDiver || e.groupWithTeam).map(ev => (
-            ev.groupWithTeam ? (
-              <div key={ev.id} className="border rounded-xl overflow-hidden" style={{ borderColor: '#e5e7eb' }}>
-                <div className="px-3 py-2.5 flex items-center gap-3" style={{ background: ev.bgColor, borderBottom: `1px solid ${ev.borderColor}` }}>
-                  <span className="text-xl">{ev.emoji}</span>
-                  <div>
-                    <p className="font-bold text-gray-900 text-sm">{ev.name}</p>
-                    <p className="text-xs font-semibold" style={{ color: ev.color }}>👤 Individual — select for each eligible diver</p>
-                  </div>
-                </div>
-                <div className="divide-y divide-gray-100">
-                  <div className="px-3 py-2.5 flex items-center gap-3 cursor-pointer hover:bg-gray-50"
-                    onClick={() => setDiverEvents(d => ({ ...d, under23: { ...d.under23, d1: !d.under23?.d1 } }))}>
-                    <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center text-xs font-black text-blue-700 flex-shrink-0">1</div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-gray-800 truncate">{member?.name || 'Diver 1'}</p>
-                      {(() => { const f = getFee('under23'); return f === null ? <p className="text-xs text-gray-400">Fee TBC</p> : f === 0 ? <p className="text-xs text-gray-400">No additional fee</p> : <p className="text-xs text-gray-400">${f}{isEarlyBird ? ' 🐦' : ''}</p> })()}
-                    </div>
-                    <div className={`w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 transition ${diverEvents.under23?.d1 ? 'border-transparent' : 'border-gray-300'}`}
-                      style={diverEvents.under23?.d1 ? { background: ev.color } : {}}>
-                      {diverEvents.under23?.d1 && <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>}
-                    </div>
-                  </div>
-                  <div className={`px-3 py-2.5 flex items-center gap-3 ${p2Ready ? 'cursor-pointer hover:bg-gray-50' : 'opacity-40'}`}
-                    onClick={() => p2Ready && setDiverEvents(d => ({ ...d, under23: { ...d.under23, d2: !d.under23?.d2 } }))}>
-                    <div className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center text-xs font-black text-gray-600 flex-shrink-0">2</div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-gray-800 truncate">
-                        {p2Status === 'active' ? p2Member?.name : p2Status === 'inactive' ? p2Member?.name : p2Status === 'not_found' ? p2Email : 'Confirm Diver 2 email first'}
-                      </p>
-                      {(() => { const f = getFee('under23'); return f === null ? <p className="text-xs text-gray-400">Fee TBC</p> : f === 0 ? <p className="text-xs text-gray-400">No additional fee</p> : <p className="text-xs text-gray-400">${f}{isEarlyBird ? ' 🐦' : ''} — paid by Diver 2</p> })()}
-                    </div>
-                    <div className={`w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 transition ${diverEvents.under23?.d2 ? 'border-transparent' : 'border-gray-300'}`}
-                      style={diverEvents.under23?.d2 ? { background: ev.color } : {}}>
-                      {diverEvents.under23?.d2 && <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ) : (
-          /* Per-team events */
+          {SUB_EVENTS.filter(e => !e.perDiver).map(ev => (
             <div key={ev.id} className="border rounded-xl p-3 flex items-center gap-3 cursor-pointer"
               style={{ borderColor: teamEvents[ev.id] ? ev.color : '#e5e7eb', background: teamEvents[ev.id] ? ev.bgColor : 'white' }}
               onClick={() => setTeamEvents(t => ({ ...t, [ev.id]: !t[ev.id] }))}>
@@ -686,11 +643,10 @@ export default function NationalsRegister() {
                 {teamEvents[ev.id] && <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>}
               </div>
             </div>
-            )
           ))}
 
           {/* Per-diver events (photography, finswim) */}
-          {SUB_EVENTS.filter(e => e.perDiver && !e.groupWithTeam).map(ev => (
+          {SUB_EVENTS.filter(e => e.perDiver).map(ev => (
             <div key={ev.id} className="border rounded-xl overflow-hidden" style={{ borderColor: '#e5e7eb' }}>
               <div className="px-3 py-2.5 flex items-center gap-3" style={{ background: ev.bgColor, borderBottom: `1px solid ${ev.borderColor}` }}>
                 <span className="text-xl">{ev.emoji}</span>
@@ -751,7 +707,7 @@ export default function NationalsRegister() {
             <p className="text-sm text-gray-400 italic">No events selected yet.</p>
           ) : (
             <div className="space-y-2 text-sm">
-              {SUB_EVENTS.filter(e => !e.perDiver && !e.groupWithTeam && teamEvents[e.id]).map(ev => {
+              {SUB_EVENTS.filter(e => !e.perDiver && teamEvents[e.id]).map(ev => {
                 const f = getFee(ev.id)
                 return (
                   <div key={ev.id} className="flex justify-between">
@@ -760,26 +716,7 @@ export default function NationalsRegister() {
                   </div>
                 )
               })}
-              {/* under23 summary */}
-              {(diverEvents.under23?.d1 || diverEvents.under23?.d2) && (() => {
-                const f = getFee('under23')
-                const fStr = f === null ? 'TBC' : f === 0 ? 'Included' : `$${f}`
-                return (<>
-                  {diverEvents.under23?.d1 && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">🎯 Under 23 — {member?.name?.split(' ')[0]}</span>
-                      <span className="font-bold text-gray-900">{fStr}</span>
-                    </div>
-                  )}
-                  {diverEvents.under23?.d2 && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">🎯 Under 23 — {p2Member?.name?.split(' ')[0] || p2Email.split('@')[0]} <span className="text-amber-600 text-xs">(paid by Diver 2)</span></span>
-                      <span className="font-bold text-gray-400">{fStr}</span>
-                    </div>
-                  )}
-                </>)
-              })()}
-              {SUB_EVENTS.filter(e => e.perDiver && !e.groupWithTeam).map(ev => {
+              {SUB_EVENTS.filter(e => e.perDiver).map(ev => {
                 const f = getFee(ev.id)
                 const fStr = f === null ? 'TBC' : f === 0 ? 'Included' : `$${f}`
                 return (<>

@@ -15,10 +15,12 @@ export const NATIONALS_CHECKIN_EVENTS = [
   { id: 'finswim',     label: '🐟 Fin Swim' },
 ]
 
-const PER_DIVER_EVENTS = new Set(['under23', 'photography', 'finswim'])
+const PER_DIVER_EVENTS = new Set(['photography', 'finswim'])
 
 export function teamInNationalsEvent(team, eventId) {
   const ev = team?.nationals_event || {}
+  // Under 23 is a pairs event (bare key); older rows stored it per diver.
+  if (eventId === 'under23') return !!(ev.under23 || ev.under23_d1 || ev.under23_d2)
   if (PER_DIVER_EVENTS.has(eventId)) return !!(ev[`${eventId}_d1`] || ev[`${eventId}_d2`])
   return !!ev[eventId]
 }

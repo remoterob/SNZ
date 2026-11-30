@@ -9,7 +9,8 @@ const SNZ_DARK = '#1e3a5f'
 
 // Events available for individual entry (Open excluded - pairs only;
 // Women's excluded - now a pairs sub-division of the Open, not a solo entry;
-// Silver Oldie excluded - auto-qualifies from Open; Golden Oldie excluded - pair event)
+// Silver Oldie excluded - auto-qualifies from Open; Golden Oldie and Under 23
+// excluded - pair events)
 const INDIVIDUAL_EVENTS = [
   {
     id: 'juniors', name: 'Junior Championship', emoji: '🌟',
@@ -29,13 +30,9 @@ const INDIVIDUAL_EVENTS = [
     earlyBird: true,
     color: '#059669', bgColor: '#ecfdf5', borderColor: '#a7f3d0',
   },
-  {
-    id: 'under23', name: 'Under 23 Division', emoji: '🎯',
-    desc: 'For divers aged 18–22 on the day of competition.',
-    earlyBird: true,
-    color: '#7c3aed', bgColor: '#faf5ff', borderColor: '#ddd6fe',
-  },
 ]
+// Under 23 is a pairs comp (run on the Juniors day) — entered via the pairs
+// registration page, not here.
 
 // category_fees values are stored in whole dollars (not cents) — see
 // NationalsPage.jsx / NationalsRegister.jsx, which use them the same way.
