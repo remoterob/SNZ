@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useMemberSession, MemberAuthGate } from '../components/MemberAuthGate'
 import SponsorBar, { HostedBy } from '../components/SponsorBar'
+import { findLaneClash, laneLabel } from '../lib/nationalsLanes'
 
 const SNZ_BLUE = '#2B6CB0'
 const SNZ_DARK = '#1e3a5f'
@@ -24,7 +25,7 @@ const SUB_EVENTS = [
   {
     id: 'goldenoldie', name: 'Golden Oldie', emoji: '🎖️',
     perDiver: false, baseFee: false, feeCents: 0,
-    desc: 'Standalone boat competition on its own day. Both divers must be 60+. Species list confirmed prior to the event.',
+    desc: 'Standalone boat competition on its own day. Both divers must be 60+. You can enter this with a different partner from your Open team — just register it as its own team. Species list confirmed prior to the event.',
     earlyBird: true,
     color: '#d97706', bgColor: '#fffbeb', borderColor: '#fde68a',
   },
@@ -304,6 +305,13 @@ export default function NationalsRegister() {
     if (p2Error) e.push(p2Error)
     const anyEventSelected = Object.values(teamEvents).some(v => v) || Object.values(diverEvents).some(d => d.d1 || d.d2)
     if (!anyEventSelected) e.push('Please select at least one event')
+    // Photography / Fin Swim / Under 23 ride with the Open (or Juniors) team —
+    // a Golden-Oldie-only team can't carry them, or a diver on two teams could
+    // be entered (and charged) for them twice.
+    const anyPerDiver = Object.values(diverEvents).some(d => d.d1 || d.d2)
+    if (anyPerDiver && !teamEvents.open && !teamEvents.juniors) {
+      e.push('Photography, Fin Swimming and Under 23 must be entered together with the Open (or Juniors). Leave them off a Golden Oldie-only team.')
+    }
     if (!emergencyContact.trim()) e.push('Emergency contact name is required')
     if (!emergencyPhone.trim()) e.push('Emergency contact phone is required')
     if (!fitToDive) e.push('You must confirm you are fit to dive')
@@ -333,46 +341,6 @@ export default function NationalsRegister() {
 
       if (!compCheck) throw new Error('Nationals 2027 registration is not yet open. Check back soon.')
 
-      // Guard against duplicate team creation (double-click, two tabs, or a
-      // slow Stripe redirect that re-enables this button before the browser
-      // actually navigates away) — one team per member per competition.
-      const { data: existingTeam } = await supabase
-        .from('comp_teams')
-        .select('id, team_name, status')
-        .eq('competition_id', compCheck.id)
-        .eq('diver1_member_id', session.user.id)
-        .is('withdrawn_at', null)
-        .maybeSingle()
-      if (existingTeam) {
-        setErrors([`You've already registered "${existingTeam.team_name}" for Nationals 2027. If you haven't paid yet, go to My Registrations on your membership dashboard and tap "Pay now". Contact SNZ if this looks wrong.`])
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-        setSubmitting(false)
-        return
-      }
-
-      // Also catch the "both partners register each other" case: you're
-      // already diver 2/3 on someone else's team, or the partner you named is
-      // already on a team (as any diver). Without this, two captains each
-      // create + pay for a duplicate team and each shows the other as unpaid.
-      const me = session.user.id
-      const ids = [me, p2Member?.id].filter(Boolean).join(',')
-      const { data: linkedTeams } = await supabase
-        .from('comp_teams')
-        .select('id, team_name, diver1_member_id, diver2_member_id, diver3_member_id')
-        .eq('competition_id', compCheck.id)
-        .is('withdrawn_at', null)
-        .or(`diver1_member_id.in.(${ids}),diver2_member_id.in.(${ids}),diver3_member_id.in.(${ids})`)
-      const clash = (linkedTeams || [])[0]
-      if (clash) {
-        const meOnIt = [clash.diver1_member_id, clash.diver2_member_id, clash.diver3_member_id].includes(me)
-        setErrors([meOnIt
-          ? `You're already on team "${clash.team_name}" for Nationals 2027 — your partner has registered you. Check your email for a link to confirm and pay your share, or contact SNZ if this looks wrong.`
-          : `Your partner is already on team "${clash.team_name}" for Nationals 2027. If that's your team, use the confirm link in your email to pay your share rather than registering again.`])
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-        setSubmitting(false)
-        return
-      }
-
       const nationalsEvents = {
         ...Object.fromEntries(Object.entries(teamEvents).filter(([, v]) => v)),
         womens: bothWomen,
@@ -384,6 +352,33 @@ export default function NationalsRegister() {
         under23_d2: diverEvents.under23?.d2 || false,
         superdiver_d1: superDiverD1,
         superdiver_d2: superDiverD2,
+      }
+
+      // One team per diver per lane (Open vs 60+ Boat — see lib/nationalsLanes).
+      // Guards against duplicate teams (double-click, two tabs, slow Stripe
+      // redirect) and the "both partners register each other" case, while
+      // still letting someone dive the Open and the 60+ Boat Comp with
+      // different partners.
+      const me = session.user.id
+      const ids = [me, p2Member?.id].filter(Boolean).join(',')
+      const { data: linkedTeams } = await supabase
+        .from('comp_teams')
+        .select('id, team_name, nationals_event, diver1_member_id, diver2_member_id, diver3_member_id')
+        .eq('competition_id', compCheck.id)
+        .is('withdrawn_at', null)
+        .or(`diver1_member_id.in.(${ids}),diver2_member_id.in.(${ids}),diver3_member_id.in.(${ids})`)
+      const clash = findLaneClash(linkedTeams, nationalsEvents)
+      if (clash) {
+        const kind = laneLabel(clash.nationals_event)
+        const meOnIt = [clash.diver1_member_id, clash.diver2_member_id, clash.diver3_member_id].includes(me)
+        setErrors([clash.diver1_member_id === me
+          ? `You've already registered "${clash.team_name}" (${kind}) for Nationals 2027. If you haven't paid yet, go to My Registrations on your membership dashboard and tap "Pay now". Contact SNZ if this looks wrong.`
+          : meOnIt
+            ? `You're already on team "${clash.team_name}" (${kind}) for Nationals 2027 — your partner has registered you. Check your email for a link to confirm and pay your share, or contact SNZ if this looks wrong.`
+            : `Your partner is already on team "${clash.team_name}" (${kind}) for Nationals 2027. Each diver can be in one Open team and one 60+ Boat team. If that's your team, use the confirm link in your email rather than registering again.`])
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+        setSubmitting(false)
+        return
       }
 
       const isP2Active = p2Status === 'active'
@@ -477,7 +472,7 @@ export default function NationalsRegister() {
       // fire even when the pre-check passed. Show the same friendly message
       // either way, not a raw Postgres error.
       setErrors([err.code === '23505'
-        ? "You've already registered a team for Nationals 2027. Check your email for payment/confirmation details, or contact SNZ if this looks wrong."
+        ? "You've already registered a team for these events at Nationals 2027. Check My Registrations on your membership dashboard, or contact SNZ if this looks wrong."
         : err.message])
       window.scrollTo({ top: 0, behavior: 'smooth' })
       setSubmitting(false)

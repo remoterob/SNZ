@@ -2,6 +2,21 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { supabase, isAdmin } from '../lib/supabase'
+import { findLaneClash, laneLabel } from '../lib/nationalsLanes'
+
+// Short list of the Nationals events a team is entered in, so a diver with
+// two Nationals teams (Open + 60+ Boat) can tell the cards apart.
+const NATIONALS_EVENT_NAMES = [
+  ['open', 'Open'], ['juniors', 'Juniors'], ['goldenoldie', 'Golden Oldie (60+ Boat)'],
+  ['under23', 'Under 23'], ['photography', 'Photography'], ['finswim', 'Fin Swim'],
+]
+function nationalsEventList(ev) {
+  if (!ev) return ''
+  return NATIONALS_EVENT_NAMES
+    .filter(([k]) => ev[k] || ev[`${k}_d1`] || ev[`${k}_d2`])
+    .map(([, name]) => name)
+    .join(' · ')
+}
 import { useStripeCheckout } from '../hooks/useStripeCheckout'
 
 const SNZ_BLUE = '#2B6CB0'
@@ -1155,6 +1170,22 @@ function MyCompetitions({ session, memberId, member, showToast }) {
     setSaving(true)
     try {
       const d2Email = newBuddyEmail.trim().toLowerCase()
+
+      // Nationals: the new buddy can't already be on another team in the
+      // same lane (one Open team + one 60+ Boat team per diver).
+      if (team.nationals_event && buddyLookup?.id) {
+        const { data: buddyTeams } = await supabase
+          .from('comp_teams')
+          .select('id, team_name, nationals_event')
+          .eq('competition_id', team.competition_id)
+          .is('withdrawn_at', null)
+          .or(`diver1_member_id.eq.${buddyLookup.id},diver2_member_id.eq.${buddyLookup.id},diver3_member_id.eq.${buddyLookup.id}`)
+        const clash = findLaneClash(buddyTeams, team.nationals_event, team.id)
+        if (clash) {
+          showToast(`${buddyLookup.name || d2Email} is already on team "${clash.team_name}" (${laneLabel(clash.nationals_event)}). Each diver can be in one Open team and one 60+ Boat team.`, 'error')
+          return
+        }
+      }
       // Active if buddy is a confirmed SNZ member (paid or fee-waived), otherwise pending
       const newStatus = buddyLookup && (buddyLookup.payment_status === 'paid' || buddyLookup.membership_status === 'active') ? 'active' : 'pending_diver2'
 
@@ -1289,6 +1320,9 @@ function MyCompetitions({ session, memberId, member, showToast }) {
                 <div className="flex items-start justify-between gap-3 mb-2">
                   <div className="min-w-0">
                     <p className="font-bold text-gray-900 text-sm break-words">{comp?.name}</p>
+                    {nationalsEventList(team.nationals_event) && (
+                      <p className="text-xs font-semibold text-blue-700 break-words">{nationalsEventList(team.nationals_event)}</p>
+                    )}
                     <p className="text-xs text-gray-400">
                       {comp?.club_name}
                       {comp?.date_start && ` · ${new Date(comp.date_start).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric' })}`}

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useMemberSession, MemberAuthGate } from '../components/MemberAuthGate'
+import { findLaneClash, laneLabel } from '../lib/nationalsLanes'
 
 const SNZ_BLUE = '#2B6CB0'
 const SNZ_DARK = '#1e3a5f'
@@ -251,8 +252,10 @@ export default function NationalsConfirm() {
   const teamEventEntries = Object.entries(EVENT_LABELS)
     .filter(([key, ev]) => !ev.individual && teamEvents[key])
 
-  // D2's own events (can toggle)
-  const individualEventKeys = ['photography_d2', 'finswim_d2', 'under23_d2']
+  // D2's own events (can toggle) — only on an Open/Juniors team. A Golden
+  // Oldie-only team can't carry Photography / Fin Swim / Under 23.
+  const teamAllowsIndividual = !!(teamEvents.open || teamEvents.juniors)
+  const individualEventKeys = teamAllowsIndividual ? ['photography_d2', 'finswim_d2', 'under23_d2'] : []
 
   // Calculate D2's total
   const calcTotal = () => {
@@ -313,11 +316,26 @@ export default function NationalsConfirm() {
     setError('')
     try {
       // Update team with D2's event selections and merch
+      // One team per diver per lane (Open vs 60+ Boat). Without this a diver
+      // could confirm onto a second Open team, or two 60+ teams.
+      const { data: myTeams } = await supabase
+        .from('comp_teams')
+        .select('id, team_name, nationals_event')
+        .eq('competition_id', team.competition_id)
+        .is('withdrawn_at', null)
+        .or(`diver1_member_id.eq.${session.user.id},diver2_member_id.eq.${session.user.id},diver3_member_id.eq.${session.user.id}`)
+      const clash = findLaneClash(myTeams, teamEvents, team.id)
+      if (clash) {
+        setError(`You're already on team "${clash.team_name}" (${laneLabel(clash.nationals_event)}). Each diver can be in one Open team and one 60+ Boat team. Contact SNZ if you need to swap teams.`)
+        setSubmitting(false)
+        return
+      }
+
       const updatedEvents = {
         ...teamEvents,
-        photography_d2: myEvents.photography_d2,
-        finswim_d2: myEvents.finswim_d2,
-        under23_d2: myEvents.under23_d2,
+        photography_d2: teamAllowsIndividual && myEvents.photography_d2,
+        finswim_d2: teamAllowsIndividual && myEvents.finswim_d2,
+        under23_d2: teamAllowsIndividual && myEvents.under23_d2,
         // Auto superdiver D2 if Open + Photo + FinSwim
         superdiver_d2: !!(teamEvents.open && myEvents.photography_d2 && myEvents.finswim_d2),
         // Women's sub-division (pairs) — both divers must be women. Now that D2 has
@@ -465,7 +483,8 @@ export default function NationalsConfirm() {
           })}
         </div>
 
-        {/* Individual events — Diver 2 can toggle */}
+        {/* Individual events — Diver 2 can toggle (Open/Juniors teams only) */}
+        {teamAllowsIndividual && (
         <div className="bg-white border border-gray-200 rounded-2xl p-5 space-y-3">
           <div>
             <h2 className="font-black text-gray-900 text-sm uppercase tracking-widest" style={{ color: SNZ_BLUE }}>Your Individual Events</h2>
@@ -504,6 +523,7 @@ export default function NationalsConfirm() {
             </div>
           )}
         </div>
+        )}
 
         {/* Merch */}
         {(categoryFees?.merch || categoryFees?.meal) && (
