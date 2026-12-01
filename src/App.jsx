@@ -1011,14 +1011,6 @@ function SNZHub() {
       hidden: true,
     },
     {
-      title: 'Inspiration',
-      desc: 'Community recipes and cooking ideas from SNZ members. Search by species, share your own dishes, and discover new ways to cook your catch.',
-      onClick: () => navigate('/inspiration'),
-      icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={SNZ_BLUE} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M15 11h.01M11 15h.01M16 16H8a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4Z"/><path d="M9 9h.01"/><path d="M8 20h8"/><path d="M12 16v4"/></svg>,
-      status: 'live',
-      summary: stats.recipes ? `${stats.recipes} recipes available now` : null,
-    },
-    {
       title: 'Grassroots Spearo',
       desc: 'Our video series profiling the clubs that make NZ spearfishing. Watch the episodes, find a club near you on the map, or put your own club forward.',
       onClick: () => navigate('/grassroots'),
@@ -1026,6 +1018,14 @@ function SNZHub() {
       iconPlain: true,
       status: 'live',
       summary: "Club map, episodes and what's coming soon",
+    },
+    {
+      title: 'Inspiration',
+      desc: 'Community recipes and cooking ideas from SNZ members. Search by species, share your own dishes, and discover new ways to cook your catch.',
+      onClick: () => navigate('/inspiration'),
+      icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={SNZ_BLUE} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M15 11h.01M11 15h.01M16 16H8a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4Z"/><path d="M9 9h.01"/><path d="M8 20h8"/><path d="M12 16v4"/></svg>,
+      status: 'live',
+      summary: stats.recipes ? `${stats.recipes} recipes available now` : null,
     },
     {
       title: 'AGM & SGM',
