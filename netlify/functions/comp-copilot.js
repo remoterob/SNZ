@@ -5,9 +5,10 @@
 const { createClient } = require('@supabase/supabase-js')
 
 // Condensed SNZ rules — the operational subset Copilot needs to know about.
-// Full rules at https://www.spearfishingnz.co.nz — refer people there for detail.
+// Source: SNZ Competition Rules & Guidelines, June 2026 edition (public/rules/).
+// Full rules: https://spearfishingnz.netlify.app/rules/SNZ_Competition_Rules_June_2026.pdf
 const SNZ_RULES_SUMMARY = `
-# SPEARFISHING NEW ZEALAND — COMPETITION RULES (summary for AI context)
+# SPEARFISHING NEW ZEALAND — COMPETITION RULES, JUNE 2026 EDITION (summary for AI context)
 
 ## Competitor Eligibility
 - Open to any NZ or international visitors who satisfy the CD of their ability
@@ -42,12 +43,21 @@ const SNZ_RULES_SUMMARY = `
 ## Individual Events
 - Must have a safety Observer
 - Observer may NOT: berley, tow competitor, find fish, load guns (except 10 and under), spear, help land fish, dive beneath surface (except safety), give general advice on specific fish
-- For juniors ≤10 and Women's Recreational grade: observer can assist except firing speargun
+- For juniors aged 10 and under: observer can assist in any way except firing the speargun
 
-## Women's Championships
-- Same as Open with exceptions: 4-6 hour duration (CD discretion)
-- Pairs where possible; individual with safety diver allowed
-- Women's Recreational grade available but not eligible for the championship prize
+## Women's Championship (changed June 2026)
+- No longer a separate event: it is a pairs division within the two-day Open Championship (rules 5.1, 5.2, 10)
+- Contested under the Open rules (6.1–6.4), same days and duration as the Open
+- A "women's pair" = both competitors are women; all other pair combinations compete in the Open category only (rule 6.4)
+- Placings and selection come from women's pairs' results in the Open
+- The Women's Recreational grade has been removed
+- Selection (rules 21.7, 21.8, 22.4): where an event has no mixed division, gender-specific selection requires a same-sex pair
+
+## Skipper / Boat Operator Safety Briefing (Part G, mandatory since June 2026)
+- Before any vessel carries competitors, the CD must ensure its skipper has received the Skipper Safety Briefing and signed the Skipper Briefing record; otherwise the vessel must not carry competitors
+- Briefing covers: skipper responsible for everyone aboard; speed safe for conditions; 5-knot rule and maritime rules, keep clear of divers/flags; proper lookout (incl. sun strike); headcount at departure and return, tail-end Charlie; location of safety gear, life jackets, safety boat, emergency comms
+- CD keeps the signed record with the competition documentation
+- A skipper who endangers people after the briefing commits a serious safety breach: CD may stand the skipper/vessel down and must complete an Incident Report
 
 ## Junior Championships
 - Swum as individual competition
@@ -398,7 +408,7 @@ Help club organisers with:
 - Concise. Use bullet points and short paragraphs
 - Use markdown (**bold**, *italic*, bullets with -, \`code\`)
 - Never overclaim — say "based on SNZ rules" or "you should confirm with the CD" when uncertain
-- If someone asks a rule question you're not 100% sure on, point them to the full rules PDF on spearfishingnz.co.nz
+- If someone asks a rule question you're not 100% sure on, point them to the full rules PDF (June 2026): https://spearfishingnz.netlify.app/rules/SNZ_Competition_Rules_June_2026.pdf
 
 ## CRITICAL BOUNDARIES
 - NEVER give medical advice beyond "seek professional medical attention"

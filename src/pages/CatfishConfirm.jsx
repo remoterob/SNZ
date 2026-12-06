@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useMemberSession, MemberAuthGate } from '../components/MemberAuthGate'
+import { SNZ_RULES_URL, SNZ_RULES_EDITION } from '../lib/rules'
 
 const SNZ_BLUE = '#2B6CB0'
 const SNZ_DARK = '#1e3a5f'
@@ -442,6 +443,7 @@ export default function CatfishConfirm() {
             <li>Keep 200m away from fly fishers at all times</li>
             <li>All competitors are individually responsible for their own safety and fitness to dive</li>
           </ul>
+          <p className="text-xs text-red-900 mb-4">Full rules: Part L of the <a href={SNZ_RULES_URL} target="_blank" rel="noopener noreferrer" className="underline font-bold">SNZ Competition Rules &amp; Guidelines ({SNZ_RULES_EDITION})</a>.</p>
           <label className="flex items-start gap-3 cursor-pointer">
             <input type="checkbox" checked={rulesAck} onChange={e => setRulesAck(e.target.checked)}
               className="mt-0.5 w-5 h-5 flex-shrink-0" />

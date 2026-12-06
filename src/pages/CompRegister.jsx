@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useMemberSession, MemberAuthGate } from '../components/MemberAuthGate'
 import { useStripeCheckout } from '../hooks/useStripeCheckout'
+import { SNZ_RULES_URL, SNZ_RULES_EDITION } from '../lib/rules'
 
 const SNZ_BLUE = '#2B6CB0'
 const SNZ_LOGO = import.meta.env.VITE_SNZ_LOGO_URL || null
@@ -856,7 +857,7 @@ export default function CompRegister() {
             className="w-full flex items-center justify-between px-5 py-4 text-left">
             <div>
               <p className="font-black text-gray-900 text-sm">SNZ Competition Rules</p>
-              <p className="text-xs text-gray-400 mt-0.5">Spearfishing New Zealand Official Rules &amp; Guidelines (July 2024)</p>
+              <p className="text-xs text-gray-400 mt-0.5">Spearfishing New Zealand Official Rules &amp; Guidelines ({SNZ_RULES_EDITION})</p>
             </div>
             <span className="text-gray-400 text-lg ml-3">{showRules ? '▲' : '▼'}</span>
           </button>
@@ -893,7 +894,7 @@ export default function CompRegister() {
                 data-testid="comp-rules-accepted"
                 className="mt-0.5 w-5 h-5 flex-shrink-0" />
               <span className="text-sm font-semibold text-gray-700">
-                I have read and agree to abide by the Spearfishing New Zealand Competition Rules &amp; Guidelines. <span className="text-red-500">*</span>
+                I have read and agree to abide by the <a href={SNZ_RULES_URL} target="_blank" rel="noopener noreferrer" className="underline text-blue-700">Spearfishing New Zealand Competition Rules &amp; Guidelines ({SNZ_RULES_EDITION})</a>. <span className="text-red-500">*</span>
               </span>
             </label>
           </div>

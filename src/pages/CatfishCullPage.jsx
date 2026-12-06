@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { isEarlyBirdNow, perCompetitorCents, dollars, earlyBirdEnds } from '../lib/compFees'
+import { SNZ_RULES_URL, SNZ_RULES_EDITION } from '../lib/rules'
 import { Clock, TrendingUp } from 'lucide-react'
 
 const SNZ_BLUE = '#2B6CB0'
@@ -502,7 +503,7 @@ export default function CatfishCullPage() {
                 </div>
                 <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
                   <p className="font-black text-blue-800 text-sm mb-2">📋 Competition Rules</p>
-                  <p className="text-xs text-blue-700 leading-relaxed">Governed by SNZ Catfish Cull rules (Part L of the SNZ Competition Rules & Guidelines). Full rules available at snz.org.nz</p>
+                  <p className="text-xs text-blue-700 leading-relaxed">Governed by SNZ Catfish Cull rules (Part L of the <a href={SNZ_RULES_URL} target="_blank" rel="noopener noreferrer" className="underline font-bold">SNZ Competition Rules & Guidelines ({SNZ_RULES_EDITION})</a>).</p>
                 </div>
               </div>
             </div>

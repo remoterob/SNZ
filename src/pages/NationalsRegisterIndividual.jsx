@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useMemberSession, MemberAuthGate } from '../components/MemberAuthGate'
 import SponsorBar, { HostedBy } from '../components/SponsorBar'
+import { SNZ_RULES_URL, SNZ_RULES_EDITION } from '../lib/rules'
 
 const SNZ_BLUE = '#2B6CB0'
 const SNZ_DARK = '#1e3a5f'
@@ -470,7 +471,7 @@ export default function NationalsRegisterIndividual() {
             <ul className="text-xs text-blue-800 space-y-1 mt-1">
               <li>📍 Tairua, Coromandel Peninsula · 19–24 January 2027</li>
               <li>⚠️ Mandatory safety briefing required before competing</li>
-              <li>📋 Full rules: <a href="https://www.spearfishingnz.co.nz/_files/ugd/b3c400_e310eb5a265b4259a4b3c18d2c9afb87.pdf" target="_blank" rel="noopener noreferrer" className="underline font-bold">SNZ Competition Rules PDF</a></li>
+              <li>📋 Full rules: <a href={SNZ_RULES_URL} target="_blank" rel="noopener noreferrer" className="underline font-bold">SNZ Competition Rules ({SNZ_RULES_EDITION}) PDF</a></li>
             </ul>
           </div>
 
@@ -504,7 +505,7 @@ export default function NationalsRegisterIndividual() {
               <input type="checkbox" checked={rulesAck} onChange={e => setRulesAck(e.target.checked)}
                 className="mt-0.5 w-5 h-5 flex-shrink-0" />
               <span className="text-sm text-gray-800 font-semibold">
-                I have read and agree to comply with the <a href="https://www.spearfishingnz.co.nz/_files/ugd/b3c400_e310eb5a265b4259a4b3c18d2c9afb87.pdf" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: SNZ_BLUE }}>SNZ Competition Rules</a>. I understand that breaches may result in disqualification. <span className="text-red-600">*</span>
+                I have read and agree to comply with the <a href={SNZ_RULES_URL} target="_blank" rel="noopener noreferrer" className="underline" style={{ color: SNZ_BLUE }}>SNZ Competition Rules ({SNZ_RULES_EDITION})</a>. I understand that breaches may result in disqualification. <span className="text-red-600">*</span>
               </span>
             </label>
           </div>

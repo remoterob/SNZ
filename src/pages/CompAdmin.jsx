@@ -5,6 +5,7 @@ import CompCopilotFAB from './CompCopilotFAB'
 import CheckInRollCall from '../components/CheckInRollCall'
 import SocialCardExporter from '../components/SocialCardExporter'
 import TeamPhotoCapture from '../components/TeamPhotoCapture'
+import { SNZ_RULES_URL, SNZ_RULES_EDITION } from '../lib/rules'
 
 const SNZ_BLUE = '#2B6CB0'
 // CatfishLeaderboardTab referenced SNZ_DARK without it ever being defined here,
@@ -178,7 +179,7 @@ function ComplianceGate({ comp, onAccepted, showToast }) {
           <div className="bg-gray-50 border border-gray-200 rounded-xl p-4">
             <div className="flex items-start justify-between gap-3 mb-3">
               <p className="text-xs font-black tracking-widest uppercase" style={{ color: SNZ_BLUE }}>Competition Rules &amp; Guidelines</p>
-              <a href="https://www.spearfishingnz.co.nz/_files/ugd/b3c400_e310eb5a265b4259a4b3c18d2c9afb87.pdf"
+              <a href={SNZ_RULES_URL}
                 target="_blank" rel="noopener noreferrer"
                 className="text-xs font-bold px-2.5 py-1 rounded-lg border border-blue-300 text-blue-600 hover:bg-blue-50 whitespace-nowrap flex-shrink-0 transition"
                 onClick={e => e.stopPropagation()}>
@@ -188,7 +189,7 @@ function ComplianceGate({ comp, onAccepted, showToast }) {
             <label className="flex items-start gap-3 cursor-pointer">
               <input type="checkbox" checked={checks.snz_rules} onChange={() => toggle('snz_rules')} className="mt-0.5 w-5 h-5 flex-shrink-0" />
               <span className="text-sm text-gray-700">
-                <strong>This competition will be run in accordance with the Spearfishing New Zealand Competition Rules &amp; Guidelines (July 2024).</strong> I have read these rules and confirm the event is structured to comply with them, including eligibility requirements, equipment rules, competitor behaviour standards, and dispute resolution procedures.
+                <strong>This competition will be run in accordance with the Spearfishing New Zealand Competition Rules &amp; Guidelines ({SNZ_RULES_EDITION}).</strong> I have read these rules and confirm the event is structured to comply with them, including eligibility requirements, equipment rules, competitor behaviour standards, and dispute resolution procedures.
               </span>
             </label>
           </div>
