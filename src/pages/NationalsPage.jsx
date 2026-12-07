@@ -157,6 +157,20 @@ export default function NationalsPage() {
   const [activeTab, setActiveTab] = useState('overview')
   const [fishLists, setFishLists] = useState({})
   const [fishDiv, setFishDiv] = useState('open')
+  const [agmMeeting, setAgmMeeting] = useState(null)
+
+  // The 2027 AGM runs during Nationals week — link straight to its motions
+  // page once it's published on the Hub (falls back to the AGM list).
+  useEffect(() => {
+    supabase.from('agm_meetings').select('id, status')
+      .eq('kind', 'AGM')
+      .in('status', ['published', 'open'])
+      .gte('meeting_date', '2027-01-01')
+      .lt('meeting_date', '2027-02-01')
+      .order('meeting_date')
+      .limit(1)
+      .then(({ data }) => setAgmMeeting(data?.[0] || null))
+  }, [])
 
   useEffect(() => {
     supabase
@@ -292,10 +306,10 @@ export default function NationalsPage() {
                       className="text-xs font-bold px-3 py-1.5 rounded-lg border border-amber-300 text-amber-800 bg-white hover:bg-amber-100 transition">
                       📍 Map
                     </a>
-                    <button onClick={() => navigate('/agm')}
+                    <button onClick={() => navigate(agmMeeting ? `/agm/${agmMeeting.id}` : '/agm')}
                       className="text-xs font-bold px-3 py-1.5 rounded-lg text-white transition"
                       style={{ background: SNZ_BLUE }}>
-                      AGM details →
+                      {agmMeeting?.status === 'open' ? '● Voting open — join the meeting →' : 'View AGM motions & meeting →'}
                     </button>
                   </div>
                 </div>
