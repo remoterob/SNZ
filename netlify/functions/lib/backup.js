@@ -4,6 +4,7 @@
 
 const { createClient } = require('@supabase/supabase-js')
 const { sendTeammateReminders } = require('./teammateReminders')
+const { sendProvisionalRecordReminders } = require('./provisionalRecordReminders')
 
 const supabase = createClient(
   process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL,
@@ -230,7 +231,16 @@ async function runBackup() {
     console.error('Teammate reminders failed (backup still succeeded):', err)
   }
 
-  return { memberCount, teamCount, ...alerts, reminders }
+  // Tell Blair about provisional records whose 30-day period is up, once per
+  // record — see provisionalRecordReminders.js. Isolated like the above.
+  let provisional = { due: 0, sent: false }
+  try {
+    provisional = await sendProvisionalRecordReminders({ supabase, sendEmail, now })
+  } catch (err) {
+    console.error('Provisional record reminder failed (backup still succeeded):', err)
+  }
+
+  return { memberCount, teamCount, ...alerts, reminders, provisional }
 }
 
 module.exports = { runBackup }
