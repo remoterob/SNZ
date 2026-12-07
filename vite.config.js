@@ -10,4 +10,10 @@ export default defineConfig({
     outDir: 'dist',
     sourcemap: true,
   },
+  // Unit tests (Vitest). Scoped to tests/unit so it never picks up the
+  // Playwright specs in tests/e2e.
+  test: {
+    include: ['tests/unit/**/*.test.{js,mjs,jsx}'],
+    environment: 'node',
+  },
 })

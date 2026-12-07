@@ -6,11 +6,15 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:unit": "vitest run",
+    "test:e2e:db": "SUPABASE_DB_MIGRATIONS_ENABLED=false npx supabase start",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:seed": "node tests/e2e/fixtures/seed.js",
     "test:e2e:sync-schema": "supabase db dump --schema public -f tests/e2e/fixtures/schema-snapshot.sql --linked",
-    "test:mudgeway": "node --test tests/mudgewayScoring.test.mjs"
+    "test:all": "vitest run && playwright test"
   },
   "dependencies": {
     "@netlify/functions": "^2.8.2",
@@ -32,6 +36,7 @@
     "autoprefixer": "^10.4.16",
     "postcss": "^8.4.32",
     "tailwindcss": "^3.3.6",
-    "vite": "^5.0.8"
+    "vite": "^5.0.8",
+    "vitest": "^3.2.7"
   }
 }

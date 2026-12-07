@@ -11,15 +11,18 @@ export default defineConfig({
   reporter: 'list',
   globalSetup: './tests/e2e/global-setup.js',
   use: {
-    baseURL: 'http://localhost:3000',
+    baseURL: 'http://localhost:3100',
     trace: 'retain-on-failure',
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:3000',
+    // `--mode test` makes Vite load .env.test, so the app talks to the local
+    // Supabase rather than whatever .env / .env.local point at. Its own port
+    // so a normal `npm run dev` on 3000 is never reused by mistake.
+    command: 'npx vite --mode test --port 3100 --strictPort',
+    url: 'http://localhost:3100',
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,
   },

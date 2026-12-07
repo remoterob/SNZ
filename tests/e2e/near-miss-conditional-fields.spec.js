@@ -4,7 +4,10 @@ import { test, expect } from '@playwright/test'
 // "Conditional logic"): not_reported_reasons only appears once
 // reported_to includes not_reported; report_outcome only once a formal
 // channel is selected; contact_email only for named/confidential consent.
-test('conditional fields show and hide correctly', async ({ page }) => {
+// Skipped while the survey is closed (SURVEY_CLOSED in
+// src/pages/NearMissReport.jsx) — /near-miss shows the "survey has closed"
+// page instead of the form. Re-enable if the survey reopens.
+test.skip('conditional fields show and hide correctly', async ({ page }) => {
   await page.goto('/near-miss')
 
   // Step 1
