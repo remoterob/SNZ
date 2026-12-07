@@ -17,7 +17,7 @@
  * is a single-day head-to-head, so teams are compared on raw points.
  *
  * Pure functions only: no Supabase, no React. Tested in
- * tests/mudgewayScoring.test.mjs.
+ * tests/unit/mudgewayScoring.test.js.
  */
 
 export const POINTS_PER_FISH = 100

@@ -91,11 +91,12 @@ async function seed() {
     if (error) throw new Error(`Failed to clear ${table}: ${error.message}`)
   }
 
-  // members rows are keyed to real auth.users — clear those out too so
-  // re-running the seed doesn't collide with a stale auth user by email.
-  const { data: existingUsers } = await sb.auth.admin.listUsers()
+  // members rows are keyed to real auth.users — clear out every test user
+  // (the seeded member plus the e2e.*@example.test users the signup specs
+  // create each run) so they don't pile up across runs.
+  const { data: existingUsers } = await sb.auth.admin.listUsers({ perPage: 1000 })
   for (const u of existingUsers?.users || []) {
-    if (u.email === EXISTING_MEMBER_EMAIL) await sb.auth.admin.deleteUser(u.id)
+    if (u.email?.endsWith('@example.test')) await sb.auth.admin.deleteUser(u.id)
   }
 
   const { data: comps, error: compErr } = await sb.from('competitions').insert([

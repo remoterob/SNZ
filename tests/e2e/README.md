@@ -15,9 +15,28 @@ fee calculation.
 ## Running the tests
 
 ```
-npx supabase start   # spins up local Postgres/Auth — leave running
+npm run test:e2e:db  # spins up local Postgres/Auth — leave running
 npm run test:e2e
 ```
+
+`test:e2e:db` runs `supabase start` with migrations turned off
+(`SUPABASE_DB_MIGRATIONS_ENABLED=false`): `supabase/migrations/` can't be
+replayed onto an empty database (007 alters `competitions`, which no
+migration creates), so the seed loads `fixtures/schema-snapshot.sql` instead.
+
+The seed and the dev server read local credentials from `.env.test`
+(gitignored). Fill it from `npx supabase status`:
+
+```
+SUPABASE_URL=http://127.0.0.1:54321
+SUPABASE_ANON_KEY=<ANON_KEY>
+SUPABASE_SERVICE_ROLE_KEY=<SERVICE_ROLE_KEY>
+VITE_SUPABASE_URL=http://127.0.0.1:54321
+VITE_SUPABASE_ANON_KEY=<ANON_KEY>
+```
+
+Playwright starts its own Vite server with `--mode test` on port 3100, so it
+always uses `.env.test` and never reuses a normal `npm run dev` on 3000.
 
 `supabase start` is idempotent — safe to leave running across a whole work
 session rather than starting/stopping it per test run. `npm run test:e2e`
@@ -55,6 +74,5 @@ This requires Docker (the Supabase CLI shells out to a Dockerized
   calculation logic without needing test keys or `netlify dev`. Full
   Stripe-webhook / `verify-checkout-session` coverage is a natural follow-up
   once test-mode keys exist, not built here.
-- **No Vitest / unit tests** — `scripts/test-scoring-synthetic.mjs` (pure
-  Nationals scoring logic) is a good candidate to migrate to a proper test
-  runner later, but that's a separate, cheaper piece of work than this one.
+- **Unit tests live elsewhere** — pure logic (scoring, fees, lanes, record
+  divisions) is covered by Vitest in `tests/unit/`; run with `npm test`.
