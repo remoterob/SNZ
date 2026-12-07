@@ -222,6 +222,14 @@ export default function NationalsPage() {
           📍 Tairua, Coromandel · 19–24 January 2027
         </div>
 
+        {/* AGM reminder — visible on every tab */}
+        <div className="mb-6">
+          <button onClick={() => setActiveTab('overview')}
+            className="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 text-white font-bold text-sm px-4 py-2 rounded-full border border-white/30 transition">
+            🗳️ SNZ AGM · 6pm Thu 21 Jan · Tairua Rugby Club
+          </button>
+        </div>
+
         <div className="flex flex-wrap gap-3 justify-center">
           <button onClick={() => setActiveTab('events')}
             className="px-6 py-2.5 rounded-xl font-bold text-sm text-white border-2 border-white/40 hover:bg-white/10 transition">
@@ -267,6 +275,33 @@ export default function NationalsPage() {
         {/* Overview tab */}
         {activeTab === 'overview' && (
           <div className="space-y-6">
+            {/* AGM callout */}
+            <div className="bg-amber-50 border-2 border-amber-300 rounded-2xl p-5 sm:p-6">
+              <div className="flex items-start gap-4">
+                <span className="text-3xl flex-shrink-0">🗳️</span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-black text-amber-700 uppercase tracking-widest mb-1">SNZ Annual General Meeting</p>
+                  <h2 className="text-xl font-black text-gray-900 mb-2">6pm, Thursday 21 January 2027</h2>
+                  <p className="text-gray-700 text-sm leading-relaxed">
+                    <strong>Tairua Rugby Club</strong>, 2 Manaia Road, Tairua 3508.
+                    All members are welcome — come along during Nationals week and have your say.
+                  </p>
+                  <div className="flex flex-wrap gap-2 mt-4">
+                    <a href="https://www.google.com/maps/search/?api=1&query=Tairua+Rugby+Club%2C+2+Manaia+Road%2C+Tairua+3508"
+                      target="_blank" rel="noopener noreferrer"
+                      className="text-xs font-bold px-3 py-1.5 rounded-lg border border-amber-300 text-amber-800 bg-white hover:bg-amber-100 transition">
+                      📍 Map
+                    </a>
+                    <button onClick={() => navigate('/agm')}
+                      className="text-xs font-bold px-3 py-1.5 rounded-lg text-white transition"
+                      style={{ background: SNZ_BLUE }}>
+                      AGM details →
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div className="bg-white border border-gray-200 rounded-2xl p-6">
               <h2 className="text-xl font-black text-gray-900 mb-3">About the Nationals</h2>
               <p className="text-gray-600 leading-relaxed mb-4">
