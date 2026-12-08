@@ -455,13 +455,12 @@ _open text, optional_
 **39. Which citizen science programs have you contributed shark observations to? (Select all that apply.)** **🇳🇿 Adapted**  
 _tick all that apply_
 
-a. iNaturalist NZ
-b. DOC great white shark sighting reports
-c. Ministry for Primary Industries (MPI) reporting
-d. Dorsal
-e. University or NIWA research / tagging projects
-f. I have not contributed shark observations
-g. Other
+a. Department of Conservation (sharks@doc.govt.nz, 0800 DOC HOT or the Protected Species Catch App)
+b. iNaturalist NZ
+c. Shark Spy (University of Otago)
+d. The Great White App / Sustainable Oceans Society
+e. I have not contributed shark observations
+f. Other
 
 > AUF original: a. Australian Shark Incident Database b. iNaturalist c. Qld Fishing 2.0 (Qld) d. Eye on the reef (Qld) e. Spot a shark (Grey nurse) f. Dorsal g. I have not contributed shark observations h. Other
 
@@ -579,9 +578,10 @@ g. Environmental degradation
 h. Lack of public understanding
 i. Declining club membership
 j. Recruitment of new spearfishers
-k. Other
+k. Rāhui and customary closures
+l. Other
 
-> AUF original: a. Marine Park Closures …
+> AUF original: a. Marine Park Closures … (no rāhui / customary closures option)
 
 **48. Which of the following should be SNZ's highest priorities?** **🇳🇿 Adapted**  
 _rate each: Low / Medium / High_
@@ -669,7 +669,7 @@ d. Opportunities to participate in future citizen science projects
 
 > AUF original: a. AUF updates …
 
-**54. If you ticked anything above, enter your name and email address below (optional).** **🇳🇿 Adapted**  
+**54. Want to win one of five free entries to the Catfish Cull? Enter your name and email address below (optional).** **🇳🇿 Adapted**  
 _name + email, optional_
 
 > AUF original: Want to win $1,000 worth of spearfishing gear? Enter your name and email address below (optional).

@@ -368,11 +368,10 @@ export const SECTIONS = [
         text: 'Which citizen science programs have you contributed shark observations to? (Select all that apply.)',
         au: 'a. Australian Shark Incident Database b. iNaturalist c. Qld Fishing 2.0 (Qld) d. Eye on the reef (Qld) e. Spot a shark (Grey nurse) f. Dorsal g. I have not contributed shark observations h. Other',
         options: opts(
+          ['doc', 'Department of Conservation (sharks@doc.govt.nz, 0800 DOC HOT or the Protected Species Catch App)'],
           ['inaturalist', 'iNaturalist NZ'],
-          ['doc_sightings', 'DOC great white shark sighting reports'],
-          ['mpi', 'Ministry for Primary Industries (MPI) reporting'],
-          ['dorsal', 'Dorsal'],
-          ['research_tagging', 'University or NIWA research / tagging projects'],
+          ['shark_spy', 'Shark Spy (University of Otago)'],
+          ['great_white_app', 'The Great White App / Sustainable Oceans Society'],
           ['none', 'I have not contributed shark observations'],
           OTHER(),
         ),
@@ -445,11 +444,12 @@ export const SECTIONS = [
     questions: [
       {
         id: 'q47', type: 'multi', required: true, max: 3, text: 'What are the greatest challenges facing spearfishing? (Tick the top 3)',
-        au: 'a. Marine Park Closures …',
+        au: 'a. Marine Park Closures … (no rāhui / customary closures option)',
         options: opts(['closures', 'Marine reserve and protected area closures'], ['access', 'Loss of access to spearfishing areas'],
           ['perception', 'Negative public perception'], ['sharks', 'Shark interactions'], ['safety', 'Safety'],
           ['regulation', 'Excessive regulation'], ['environment', 'Environmental degradation'], ['understanding', 'Lack of public understanding'],
-          ['club_membership', 'Declining club membership'], ['recruitment', 'Recruitment of new spearfishers'], OTHER()),
+          ['club_membership', 'Declining club membership'], ['recruitment', 'Recruitment of new spearfishers'],
+          ['rahui', 'Rāhui and customary closures'], OTHER()),
       },
       {
         id: 'q48', type: 'matrix', required: true, text: "Which of the following should be SNZ's highest priorities?",
@@ -505,7 +505,7 @@ export const SECTIONS = [
       },
       {
         id: 'q54', type: 'contact', required: false,
-        text: 'If you ticked anything above, enter your name and email address below (optional).',
+        text: 'Want to win one of five free entries to the Catfish Cull? Enter your name and email address below (optional).',
         au: 'Want to win $1,000 worth of spearfishing gear? Enter your name and email address below (optional).',
       },
       {
