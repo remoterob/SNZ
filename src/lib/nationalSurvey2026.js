@@ -102,7 +102,7 @@ export const SECTIONS = [
         text: 'Which broad groups of species do you primarily target? (Select up to three.)',
         au: 'a. Pelagic fish, such as Spanish mackerel, yellowtail kingfish, tuna and cobia b. Tropical reef fish, such as coral trout, emperors, cod and tuskfish c. Temperate reef fish, such as snapper, morwong, drummer and groper d. Estuary and inshore fish, such as flathead, bream and mulloway e. Freshwater fish f. Crustaceans, such as lobster and crayfish g. Molluscs, such as abalone and scallops h. Other',
         options: opts(
-          ['pelagic', 'Pelagic fish, such as kingfish, kahawai, trevally and tuna'],
+          ['pelagic', 'Pelagic fish, such as kingfish, kahawai, trevally, koheru and tuna'],
           ['subtropical_reef', 'Subtropical reef fish, such as those found around the Kermadecs or far north'],
           ['temperate_reef', 'Temperate reef fish, such as snapper, butterfish, blue moki and tarakihi'],
           ['estuary_inshore', 'Estuary and inshore fish, such as flounder, mullet and gurnard'],

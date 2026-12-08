@@ -96,7 +96,7 @@ f. More than 80
 **8. Which broad groups of species do you primarily target? (Select up to three.)** **🇳🇿 Adapted**  
 _pick up to 3_
 
-a. Pelagic fish, such as kingfish, kahawai, trevally and tuna
+a. Pelagic fish, such as kingfish, kahawai, trevally, koheru and tuna
 b. Subtropical reef fish, such as those found around the Kermadecs or far north
 c. Temperate reef fish, such as snapper, butterfish, blue moki and tarakihi
 d. Estuary and inshore fish, such as flounder, mullet and gurnard
