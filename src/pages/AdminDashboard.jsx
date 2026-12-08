@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { clearAdminSession } from '../lib/supabase'
-import { Users, Scale, FileText, Trophy, BarChart2, Image, MapPin } from 'lucide-react'
+import { Users, Scale, FileText, Trophy, BarChart2, Image, MapPin, ClipboardList } from 'lucide-react'
 
 const SNZ_LOGO = import.meta.env.VITE_SNZ_LOGO_URL || '/api/placeholder/200/80'
 
@@ -75,6 +75,13 @@ export default function AdminDashboard() {
       icon: MapPin,
       path: '/admin/grassroots',
       color: 'bg-teal-500'
+    },
+    {
+      title: 'National Spearfishing Survey',
+      description: 'Response counts and full CSV export for the 2026 national survey',
+      icon: ClipboardList,
+      path: '/admin/national-survey',
+      color: 'bg-cyan-600'
     }
   ]
 
