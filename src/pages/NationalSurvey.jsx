@@ -171,6 +171,10 @@ function Shell({ navigate, children }) {
         </button>
         <span className="text-white/50">/</span>
         <span className="text-white font-bold text-sm">{SURVEY_TITLE}</span>
+        <button onClick={() => navigate('/admin/national-survey')} data-testid="survey-admin-link"
+          className="ml-auto flex items-center gap-1.5 text-white font-bold text-sm bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg transition">
+          ⚙ Admin
+        </button>
       </div>
       <div className="max-w-2xl mx-auto px-4 py-8">{children}</div>
     </div>
