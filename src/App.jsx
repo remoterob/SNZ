@@ -63,6 +63,8 @@ import NearMissReport from './pages/NearMissReport'
 import NearMissThanks from './pages/NearMissThanks'
 import NearMissResults from './pages/NearMissResults'
 import NearMissAdmin from './pages/NearMissAdmin'
+import NationalSurvey from './pages/NationalSurvey'
+import NationalSurveyAdmin from './pages/NationalSurveyAdmin'
 // Grassroots pages pull in Leaflet — lazy-loaded so the rest of the hub doesn't pay for it.
 const GrassrootsPage = React.lazy(() => import('./pages/GrassrootsPage'))
 const Grassroots101 = React.lazy(() => import('./pages/Grassroots101'))
@@ -1043,6 +1045,15 @@ function SNZHub() {
       })(),
     },
     {
+      title: 'National Spearfishing Survey',
+      desc: "Help us build a picture of NZ's spearfishing community: who we are, why we dive, what we spend, how we stay safe, sharks, and what matters most for the future. Open to every spearfisher, member or not. About 15 minutes.",
+      onClick: () => navigate('/national-survey'),
+      icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={SNZ_BLUE} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>,
+      status: 'live',
+      summary: 'Survey open · Have your say',
+      hidden: true, // un-hide to launch; /national-survey works either way
+    },
+    {
       title: 'Vessel Near-Miss Survey',
       desc: 'Our national survey of vessel near-misses is now closed. Thanks to everyone who reported one — we are collating the insights and will share them with members and with the agencies who can act on them shortly.',
       onClick: () => navigate('/near-miss'),
@@ -1220,6 +1231,8 @@ export default function App() {
       <Route path="/near-miss/thanks"  element={<NearMissThanks />} />
       <Route path="/near-miss/results" element={<NearMissResults />} />
       <Route path="/admin/near-miss"   element={<ProtectedRoute><NearMissAdmin /></ProtectedRoute>} />
+      <Route path="/national-survey"   element={<NationalSurvey />} />
+      <Route path="/admin/national-survey" element={<ProtectedRoute><NationalSurveyAdmin /></ProtectedRoute>} />
       <Route path="/grassroots"          element={lazyPage(<GrassrootsPage />)} />
       <Route path="/grassroots/101"      element={lazyPage(<Grassroots101 />)} />
       <Route path="/grassroots/submit"   element={lazyPage(<GrassrootsSubmit />)} />
