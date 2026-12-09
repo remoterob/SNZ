@@ -178,7 +178,7 @@ export default function ClubProfile() {
                 more is to get in touch with the club directly.
               </p>
               {club.episode_coming_soon && !videos.length && (
-                <p className="text-sm font-bold rounded-lg p-3 mt-3 bg-amber-50 text-amber-800">🎬 Grassroots episode coming soon.</p>
+                <p className="text-sm font-bold rounded-lg p-3 mt-3 bg-amber-50 text-amber-800">🎬 Grassroots video coming soon.</p>
               )}
             </Card>
           )}
