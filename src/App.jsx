@@ -1033,7 +1033,7 @@ function SNZHub() {
     },
     {
       title: 'Be Better Informed',
-      desc: 'Practical articles on diving safely and hunting better: safety, technique, warm ups, training, recovery and nutrition.',
+      desc: 'Safety, techniques, warm ups and other useful information that will help you dive safer, longer and more enjoyably.',
       onClick: () => navigate('/informed'),
       icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={SNZ_BLUE} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>,
       status: 'live',
