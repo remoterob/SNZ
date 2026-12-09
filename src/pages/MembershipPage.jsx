@@ -253,7 +253,7 @@ function MemberSignup({ navigate }) {
       if (!userId) {
         // Email confirmation is on — save profile to localStorage for after confirmation
         localStorage.setItem('snz_pending_profile', JSON.stringify({
-          ...profile, email: email.trim(), dob: profile.dob || null,
+          ...profile, email: email.trim().toLowerCase(), dob: profile.dob || null,
         }))
         setDone(true)
         return
@@ -265,7 +265,7 @@ function MemberSignup({ navigate }) {
       // Step 4: Write full profile while authenticated
       const { error: profileErr } = await supabase.from('members').upsert({
         id: userId,
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
         name: profile.name,
         phone: profile.phone || null,
         club: profile.club || null,
