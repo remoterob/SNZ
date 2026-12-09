@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { supabase, isAdmin } from '../lib/supabase'
 import { findLaneClash, laneLabel, ONE_TEAM_PER_LANE_MSG } from '../lib/nationalsLanes'
+import { myEntryPayment } from '../lib/teamPayment'
 
 // Short list of the Nationals events a team is entered in, so a diver with
 // two Nationals teams (Open + 60+ Boat) can tell the cards apart.
@@ -1197,8 +1198,44 @@ function MyCompetitions({ session, memberId, member, showToast }) {
         status: newStatus,
       }).eq('id', team.id)
 
-      // Send invite if not a member
-      if (!buddyLookup) {
+      // Nationals: every diver pays their own entry, so the new buddy always
+      // needs a link to the confirm-and-pay page, even when they're already a
+      // member. Previously an existing member was linked silently and never
+      // told they had a fee to pay.
+      if (team.nationals_event) {
+        let emailed = false
+        try {
+          const r = await fetch('/.netlify/functions/invite-member', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+            },
+            body: JSON.stringify({
+              email: d2Email,
+              invitedBy: member?.name || session?.user?.email,
+              compName: team.competition?.name || 'SNZ Nationals 2027',
+              teamId: team.id,
+              teamName: team.team_name,
+              nationals: true,
+              isExistingMember: !!buddyLookup,
+              confirmUrl: `${window.location.origin}/nationals/confirm?team=${team.id}&slot=2`,
+            }),
+          })
+          emailed = r.ok
+          if (!r.ok) console.error('Buddy invite failed:', await r.text())
+        } catch (err) {
+          console.error('Buddy invite failed:', err)
+        }
+        if (emailed) {
+          await supabase.from('comp_teams').update({ diver2_invite_sent: true }).eq('id', team.id)
+        }
+        const who = buddyLookup?.name || d2Email
+        showToast(emailed
+          ? `Buddy updated — ${who} has been emailed a link to confirm and pay their entry`
+          : `Buddy updated — but the email to ${who} failed. Ask them to sign in and pay from their dashboard.`,
+          emailed ? undefined : 'error')
+      } else if (!buddyLookup) {
         await fetch('/.netlify/functions/invite-member', {
           method: 'POST',
           headers: {
@@ -1313,6 +1350,7 @@ function MyCompetitions({ session, memberId, member, showToast }) {
             const isChanging = changingBuddy === team.id
             const isEditingName = editingTeamName === team.id
             const isEditingBoatDetails = editingBoat === team.id
+            const myPay = myEntryPayment(team, memberId)
 
             return (
               <div key={team.id} className="px-5 py-4">
@@ -1330,9 +1368,9 @@ function MyCompetitions({ session, memberId, member, showToast }) {
                   </div>
                   <div className="flex flex-col items-end gap-1 flex-shrink-0">
                     {statusBadge(team)}
-                    {team.payment_status === 'paid'
+                    {myPay.paid
                       ? <span className="text-xs text-green-600 font-semibold whitespace-nowrap">✓ Paid</span>
-                      : comp?.entry_fee_cents > 0
+                      : myPay.ownFee || comp?.entry_fee_cents > 0
                         ? <span className="text-xs text-amber-600 font-semibold whitespace-nowrap">⚠ Payment due</span>
                         : null
                     }
@@ -1487,6 +1525,25 @@ function MyCompetitions({ session, memberId, member, showToast }) {
                       </p>
                     </div>
                     <CompletePaymentButton team={team} comp={comp} member={member} showToast={showToast} />
+                  </div>
+                )}
+
+                {/* Nationals Diver 2 pays their own fee, separately from Diver 1.
+                    Without this banner a Diver 2 added through "Change buddy"
+                    had no way to reach the confirm-and-pay page. */}
+                {myPay.ownFee && !myPay.paid && !cutoffPassed && (
+                  <div className="bg-red-50 border border-red-200 rounded-xl px-3 py-2.5 mb-3 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-black text-red-800">Your entry fee is outstanding</p>
+                      <p className="text-xs text-red-600">
+                        Each diver pays their own entry. Confirm your details and pay to complete your entry.
+                      </p>
+                    </div>
+                    <a href={myPay.confirmPath}
+                      className="px-3 py-1.5 rounded-lg text-xs font-bold text-white whitespace-nowrap flex-shrink-0"
+                      style={{ background: SNZ_BLUE }}>
+                      Confirm &amp; pay →
+                    </a>
                   </div>
                 )}
 
