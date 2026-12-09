@@ -71,6 +71,8 @@ const ClubProfile = React.lazy(() => import('./pages/ClubProfile'))
 const Grassroots101 = React.lazy(() => import('./pages/Grassroots101'))
 const GrassrootsSubmit = React.lazy(() => import('./pages/GrassrootsSubmit'))
 const GrassrootsAdmin = React.lazy(() => import('./pages/GrassrootsAdmin'))
+const InformedLibrary = React.lazy(() => import('./pages/InformedPage').then(m => ({ default: m.InformedLibrary })))
+const InformedArticle = React.lazy(() => import('./pages/InformedPage').then(m => ({ default: m.InformedArticle })))
 const lazyPage = (el) => <React.Suspense fallback={<div className="p-8 text-center text-sm text-gray-400">Loading…</div>}>{el}</React.Suspense>
 
 // Redirect that keeps the query string, e.g. /grassroots?club=x → /clubs?club=x.
@@ -79,6 +81,8 @@ function RedirectKeepSearch({ to }) {
   return <Navigate to={{ pathname: to, search: location.search, hash: location.hash }} replace />
 }
 import { divsOf, inDivision } from './lib/recordDivisions'
+import { ARTICLES as INFORMED_ARTICLES } from './lib/informedArticles'
+const INFORMED_ARTICLE_COUNT = INFORMED_ARTICLES.length
 
 function ProtectedRoute({ children }) {
   const location = useLocation()
@@ -1028,6 +1032,14 @@ function SNZHub() {
       summary: 'Club map, profiles and Grassroots episodes',
     },
     {
+      title: 'Be Better Informed',
+      desc: 'Practical articles on diving safely and hunting better: safety, technique, warm ups, training, recovery and nutrition.',
+      onClick: () => navigate('/informed'),
+      icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={SNZ_BLUE} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>,
+      status: 'live',
+      summary: `${INFORMED_ARTICLE_COUNT} articles · Safety, technique, warm ups and more`,
+    },
+    {
       title: 'Inspiration',
       desc: 'Community recipes and cooking ideas from SNZ members. Search by species, share your own dishes, and discover new ways to cook your catch.',
       onClick: () => navigate('/inspiration'),
@@ -1239,6 +1251,8 @@ export default function App() {
       <Route path="/admin/near-miss"   element={<ProtectedRoute><NearMissAdmin /></ProtectedRoute>} />
       <Route path="/national-survey"   element={<NationalSurvey />} />
       <Route path="/admin/national-survey" element={<ProtectedRoute><NationalSurveyAdmin /></ProtectedRoute>} />
+      <Route path="/informed"            element={lazyPage(<InformedLibrary />)} />
+      <Route path="/informed/:slug"      element={lazyPage(<InformedArticle />)} />
       <Route path="/clubs"               element={lazyPage(<ClubsPage />)} />
       <Route path="/clubs/update"        element={lazyPage(<GrassrootsSubmit />)} />
       <Route path="/clubs/:slug"         element={lazyPage(<ClubProfile />)} />
