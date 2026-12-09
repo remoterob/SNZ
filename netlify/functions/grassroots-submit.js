@@ -1,4 +1,5 @@
-// Netlify Function: public "Want your club up here?" submission (Grassroots).
+// Netlify Function: public "List or update your club" submission (Clubs
+// throughout NZ, originally the Grassroots "Want your club up here?" form).
 //
 // grassroots_submissions has no public RLS policies (migration 045), so this
 // function validates and inserts with the service-role key, then emails a
@@ -74,19 +75,19 @@ exports.handler = async (event) => {
 
   const links = row.video_links.length
     ? `<ul>${row.video_links.map(l => `<li><a href="${esc(l)}">${esc(l)}</a></li>`).join('')}</ul>`
-    : '<p>No video links yet — that\'s fine, reply to this email with them when they\'re ready.</p>'
+    : '<p>No video links yet. That\'s fine: reply to this email with them if you have some later.</p>'
 
   await Promise.all([
     sendEmail(
       row.contact_email,
-      `Grassroots Spearo — thanks from SNZ, ${row.club_name}`,
+      `Clubs throughout NZ: thanks from SNZ, ${row.club_name}`,
       `<p>Kia ora ${esc(row.contact_name)},</p>
-       <p>Thanks for putting <strong>${esc(row.club_name)}</strong> forward for Grassroots Spearo. We've got your details.</p>
+       <p>Thanks for sending us details for <strong>${esc(row.club_name)}</strong>. We've got them.</p>
        <p><strong>What happens next</strong></p>
        <ol>
-         <li>If you haven't already, film your interviews and footage using the <a href="${SITE}/grassroots/101">Grassroots 101 guide</a>.</li>
-         <li>Upload the clips to YouTube (unlisted is fine) and send us the links — reply to this email.</li>
-         <li>We'll review the footage, edit it into an episode, publish it, and add your club to the map.</li>
+         <li>We'll review what you sent and add or update your club on <a href="${SITE}/clubs">Clubs throughout NZ</a>.</li>
+         <li>If we need anything else, like a logo, what you offer or how to join, we'll reply to this email.</li>
+         <li>Want a video on your profile? Upload it to YouTube (unlisted is fine) and reply with the link. To film a full club episode, see the <a href="${SITE}/grassroots/101">Grassroots 101 guide</a>.</li>
        </ol>
        <p><strong>Links you sent</strong></p>${links}
        <p>Any questions, just reply.</p>
@@ -95,12 +96,12 @@ exports.handler = async (event) => {
     ),
     sendEmail(
       SNZ_INBOX,
-      `New Grassroots submission: ${row.club_name}`,
+      `New club listing / update: ${row.club_name}`,
       `<p><strong>${esc(row.club_name)}</strong>${row.town ? ` — ${esc(row.town)}` : ''}${row.region ? `, ${esc(row.region)}` : ''}</p>
        <p>${esc(row.contact_name)} · <a href="mailto:${esc(row.contact_email)}">${esc(row.contact_email)}</a>${row.contact_phone ? ` · ${esc(row.contact_phone)}` : ''}</p>
        ${row.notes ? `<p>${esc(row.notes).replace(/\n/g, '<br/>')}</p>` : ''}
        ${links}
-       <p><a href="${SITE}/admin/grassroots">Open Grassroots admin</a></p>`,
+       <p><a href="${SITE}/admin/grassroots">Open clubs admin</a></p>`,
       row.contact_email
     ),
   ])

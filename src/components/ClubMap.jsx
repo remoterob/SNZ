@@ -1,7 +1,8 @@
-// Interactive NZ club map for Grassroots Spearo. Leaflet + OSM tiles (no API
-// key) with marker clustering; clubs with an episode get a blue "play" pin.
+// Interactive NZ club map for "Clubs throughout NZ". Leaflet + OSM tiles (no API
+// key) with marker clustering; clubs with a video get a blue "play" pin.
+// `origin` ({latitude, longitude}) shows a "you are here" dot and flies to it.
 import { useEffect, useMemo } from 'react'
-import { MapContainer, TileLayer, Marker, Tooltip, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, Tooltip, CircleMarker, useMap } from 'react-leaflet'
 import MarkerClusterGroup from 'react-leaflet-cluster'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -39,7 +40,15 @@ function FlyTo({ club }) {
   return null
 }
 
-export default function GrassrootsMap({ clubs, episodeClubIds, comingSoonIds = new Set(), selectedId, onSelect, className = '' }) {
+function FlyToOrigin({ origin }) {
+  const map = useMap()
+  useEffect(() => {
+    if (origin) map.flyTo([origin.latitude, origin.longitude], Math.max(map.getZoom(), 8), { duration: 0.8 })
+  }, [origin?.latitude, origin?.longitude]) // eslint-disable-line react-hooks/exhaustive-deps
+  return null
+}
+
+export default function ClubMap({ clubs, episodeClubIds, comingSoonIds = new Set(), selectedId, onSelect, origin = null, className = '', zoom = 5, center = NZ_CENTER, interactive = true }) {
   const placed = useMemo(
     () => clubs.filter(c => c.latitude != null && c.longitude != null),
     [clubs]
@@ -48,10 +57,14 @@ export default function GrassrootsMap({ clubs, episodeClubIds, comingSoonIds = n
 
   return (
     <MapContainer
-      center={NZ_CENTER}
-      zoom={5}
+      center={center}
+      zoom={zoom}
       minZoom={4}
       scrollWheelZoom={false}
+      dragging={interactive}
+      zoomControl={interactive}
+      doubleClickZoom={interactive}
+      touchZoom={interactive}
       className={className}
       style={{ zIndex: 0 }}
     >
@@ -65,13 +78,20 @@ export default function GrassrootsMap({ clubs, episodeClubIds, comingSoonIds = n
             key={c.id}
             position={[c.latitude, c.longitude]}
             icon={pinIcon({ hasEpisode: episodeClubIds.has(c.id), comingSoon: comingSoonIds.has(c.id), selected: c.id === selectedId })}
-            eventHandlers={{ click: () => onSelect(c.id) }}
+            eventHandlers={onSelect ? { click: () => onSelect(c.id) } : undefined}
           >
             <Tooltip direction="top">{c.name}</Tooltip>
           </Marker>
         ))}
       </MarkerClusterGroup>
+      {origin && (
+        <CircleMarker center={[origin.latitude, origin.longitude]} radius={8}
+          pathOptions={{ color: '#fff', weight: 3, fillColor: '#16a34a', fillOpacity: 1 }}>
+          <Tooltip direction="top">You are here</Tooltip>
+        </CircleMarker>
+      )}
       <FlyTo club={selected} />
+      <FlyToOrigin origin={origin} />
     </MapContainer>
   )
 }

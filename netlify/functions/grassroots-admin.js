@@ -15,6 +15,9 @@
 
 const { createClient } = require('@supabase/supabase-js')
 const { requireAdmin } = require('./lib/adminAuth')
+const {
+  youtubeId, sanitizeOffers, sanitizeVideos, sanitizeLinks, sanitizeFoundedYear,
+} = require('./lib/clubProfile')
 
 const supabase = createClient(
   process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL,
@@ -30,20 +33,15 @@ const json = (statusCode, body) => ({
 const CLUB_FIELDS = [
   'name', 'is_affiliated', 'active', 'contact_email', 'region', 'town', 'latitude', 'longitude',
   'about', 'website', 'facebook_url', 'instagram_url', 'logo_url', 'show_on_map', 'episode_coming_soon',
+  // Club profile fields (migration 049)
+  'meets', 'joining',
 ]
+// offers / videos / links / founded_year (migration 049) are validated in lib/clubProfile.
 const SUBMISSION_STATUSES = ['new', 'in_review', 'editing', 'published', 'declined']
 
 const blankToNull = (v) => (typeof v === 'string' && v.trim() === '' ? null : v)
 const slugify = (s) => String(s || '').toLowerCase().trim()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'club'
-
-// Accepts a bare 11-char ID or any common YouTube URL shape.
-function youtubeId(input) {
-  const s = String(input || '').trim()
-  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s
-  const m = s.match(/(?:youtu\.be\/|v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/)
-  return m ? m[1] : null
-}
 
 function pick(obj, fields) {
   const out = {}
@@ -80,6 +78,13 @@ exports.handler = async (event) => {
       for (const k of ['latitude', 'longitude']) {
         if (k in fields) fields[k] = fields[k] == null ? null : Number(fields[k])
         if (Number.isNaN(fields[k])) return json(400, { error: `${k} must be a number` })
+      }
+      if ('offers' in club) fields.offers = sanitizeOffers(club.offers)
+      if ('videos' in club) fields.videos = sanitizeVideos(club.videos)
+      if ('links' in club) fields.links = sanitizeLinks(club.links)
+      if ('founded_year' in club) {
+        fields.founded_year = sanitizeFoundedYear(club.founded_year)
+        if (Number.isNaN(fields.founded_year)) return json(400, { error: 'Founded year must be a year like 1985' })
       }
       fields.updated_at = new Date().toISOString()
 
@@ -140,7 +145,7 @@ exports.handler = async (event) => {
       const { error } = await supabase.from('clubs').delete().eq('id', body.id)
       if (error) {
         if (error.code === '23503') {
-          return json(409, { error: "This club has Mudgeway Trophy history, so it can't be deleted. Untick 'Show on Grassroots map' (or 'Active') instead." })
+          return json(409, { error: "This club has Mudgeway Trophy history, so it can't be deleted. Untick 'Show on Clubs map' (or 'Active') instead." })
         }
         throw error
       }

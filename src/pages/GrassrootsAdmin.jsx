@@ -1,5 +1,6 @@
-// Grassroots Spearo admin — clubs (map details + private contacts), episodes,
-// and "want your club up here?" submissions. Everything goes through the
+// Clubs throughout NZ admin (was Grassroots Spearo admin) — clubs (map details,
+// public profile, private contacts), Grassroots episodes, and club listing /
+// update submissions. Everything goes through the
 // grassroots-admin function (admin token), see migration 045.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -7,6 +8,7 @@ import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { OSM_TILES, NZ_CENTER, NZ_REGIONS, geocodeTown, grassrootsAdmin, youtubeId, youtubeThumb } from '../lib/grassroots'
+import { CLUB_OFFERS, linksToLines, parseLinkLines, parseVideoLines, videosToLines } from '../lib/clubs'
 
 const SNZ_BLUE = '#2B6CB0'
 const SNZ_DARK = '#1e3a5f'
@@ -48,6 +50,8 @@ const BLANK_CLUB = {
   name: '', is_affiliated: false, active: true, show_on_map: true, episode_coming_soon: false, region: '', town: '',
   latitude: '', longitude: '', about: '', website: '', facebook_url: '', instagram_url: '',
   logo_url: '', contact_email: '',
+  // Public profile (migration 049)
+  meets: '', joining: '', founded_year: '', offers: [],
 }
 const BLANK_CONTACT = { contact_name: '', contact_email: '', contact_phone: '', notes: '' }
 
@@ -57,6 +61,11 @@ function ClubEditor({ club, contact, episodeCount = 0, onClose, onSaved, onDelet
     for (const k of Object.keys(base)) if (club?.[k] != null) base[k] = club[k]
     return { ...base, id: club?.id }
   })
+  // Videos and extra links are edited as one-per-line text.
+  const [videoText, setVideoText] = useState(() => videosToLines(club?.videos))
+  const [linkText, setLinkText] = useState(() => linksToLines(club?.links))
+  const toggleOffer = (o) => setC(x => ({ ...x, offers: x.offers.includes(o) ? x.offers.filter(y => y !== o) : [...x.offers, o] }))
+  const extraOffers = (c.offers || []).filter(o => !CLUB_OFFERS.includes(o))
   const [p, setP] = useState(() => ({ ...BLANK_CONTACT, ...Object.fromEntries(Object.entries(contact || {}).filter(([, v]) => v != null)) }))
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState(null)
@@ -78,11 +87,18 @@ function ClubEditor({ club, contact, episodeCount = 0, onClose, onSaved, onDelet
 
   const save = async () => {
     if (!c.name.trim()) { setMsg('Club name is required.'); return }
+    const { videos, bad: badVideos } = parseVideoLines(videoText)
+    if (badVideos.length) { setMsg(`Not a YouTube link: ${badVideos[0]}`); return }
+    const { links, bad: badLinks } = parseLinkLines(linkText)
+    if (badLinks.length) { setMsg(`Not a web link: ${badLinks[0]}`); return }
     setBusy(true); setMsg(null)
     try {
       const { id: _omit, ...rest } = c
       const { id } = await grassrootsAdmin('saveClub', {
-        club: { ...rest, id: c.id, latitude: hasPos ? c.latitude : null, longitude: hasPos ? c.longitude : null },
+        club: {
+          ...rest, id: c.id, latitude: hasPos ? c.latitude : null, longitude: hasPos ? c.longitude : null,
+          founded_year: String(c.founded_year ?? '').trim() || null, videos, links,
+        },
         contact: p,
       })
       await onSaved(id)
@@ -93,7 +109,7 @@ function ClubEditor({ club, contact, episodeCount = 0, onClose, onSaved, onDelet
     const lines = [`Delete "${club.name}" permanently?`, '']
     if (episodeCount > 0) lines.push(`Its ${episodeCount} Grassroots episode${episodeCount === 1 ? '' : 's'} will be deleted too.`)
     lines.push('It will also disappear from the membership club list. Members who already chose it keep it on their profile.')
-    lines.push('', 'To just take it off the map, cancel and untick "Show on Grassroots map" instead.')
+    lines.push('', 'To just take it off the map, cancel and untick "Show on Clubs map" instead.')
     if (!window.confirm(lines.join('\n'))) return
     setBusy(true); setMsg(null)
     try {
@@ -119,7 +135,7 @@ function ClubEditor({ club, contact, episodeCount = 0, onClose, onSaved, onDelet
           <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-gray-700">
             <label className="flex items-center gap-1.5"><input type="checkbox" checked={!!c.is_affiliated} onChange={set('is_affiliated')} /> SNZ affiliated</label>
             <label className="flex items-center gap-1.5"><input type="checkbox" checked={!!c.active} onChange={set('active')} /> Active</label>
-            <label className="flex items-center gap-1.5"><input type="checkbox" checked={!!c.show_on_map} onChange={set('show_on_map')} /> Show on Grassroots map</label>
+            <label className="flex items-center gap-1.5"><input type="checkbox" checked={!!c.show_on_map} onChange={set('show_on_map')} /> Show on Clubs map</label>
             <label className="flex items-center gap-1.5"><input type="checkbox" checked={!!c.episode_coming_soon} onChange={set('episode_coming_soon')} /> Episode coming soon (amber pin)</label>
           </div>
           <p className="text-xs text-gray-400 -mt-3">Affiliated and Active also drive Mudgeway and the membership club list.</p>
@@ -162,7 +178,45 @@ function ClubEditor({ club, contact, episodeCount = 0, onClose, onSaved, onDelet
             </div>
           </div>
 
-          <Field label="About the club"><textarea rows={4} value={c.about || ''} onChange={set('about')} className={inputCls} /></Field>
+          <div className="rounded-xl border border-gray-200 p-4 space-y-4">
+            <p className="text-xs font-black uppercase tracking-wider text-gray-500">Public club profile</p>
+            <Field label="Who we are" hint="About the club: its people, history, the water it dives and what it's like.">
+              <textarea rows={4} value={c.about || ''} onChange={set('about')} className={inputCls} />
+            </Field>
+            <Field label="What the club offers">
+              <div className="flex flex-wrap gap-1.5">
+                {[...CLUB_OFFERS, ...extraOffers].map(o => {
+                  const on = c.offers.includes(o)
+                  return (
+                    <button type="button" key={o} onClick={() => toggleOffer(o)} aria-pressed={on}
+                      className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${on ? 'text-white border-transparent' : 'bg-white text-gray-600 border-gray-200'}`}
+                      style={on ? { background: SNZ_BLUE } : undefined}>
+                      {on ? '✓ ' : ''}{o}
+                    </button>
+                  )
+                })}
+              </div>
+            </Field>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <Field label="When and where we dive" hint="Regular dives, meeting nights, pool sessions, clubrooms.">
+                <textarea rows={3} value={c.meets || ''} onChange={set('meets')} className={inputCls} />
+              </Field>
+              <Field label="Joining the club" hint="How to join, fees, who to talk to.">
+                <textarea rows={3} value={c.joining || ''} onChange={set('joining')} className={inputCls} />
+              </Field>
+            </div>
+            <Field label="Founded (year)" className="sm:w-40">
+              <input inputMode="numeric" value={c.founded_year ?? ''} onChange={set('founded_year')} className={inputCls} placeholder="e.g. 1985" />
+            </Field>
+            <Field label="Club videos" hint="One per line: YouTube link | optional title. Grassroots episodes are added on the Episodes tab and show first.">
+              <textarea rows={3} value={videoText} onChange={e => setVideoText(e.target.value)} className={`${inputCls} font-mono text-xs`}
+                placeholder="https://youtu.be/abc123xyz00 | Club champs 2025" />
+            </Field>
+            <Field label="Other links" hint="One per line: Label | https://… (e.g. Join online, YouTube channel, Club calendar).">
+              <textarea rows={3} value={linkText} onChange={e => setLinkText(e.target.value)} className={`${inputCls} font-mono text-xs`}
+                placeholder="Join online | https://example.org/join" />
+            </Field>
+          </div>
 
           <div className="grid sm:grid-cols-2 gap-4">
             <Field label="Website"><input value={c.website || ''} onChange={set('website')} className={inputCls} /></Field>
@@ -370,8 +424,8 @@ export default function GrassrootsAdmin() {
       <div style={{ background: SNZ_DARK }} className="px-4 sm:px-6 py-3 flex items-center justify-between gap-2">
         <button onClick={() => navigate('/admin')}
           className="text-white font-bold text-sm bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg">← Admin</button>
-        <span className="text-white font-black text-sm">Grassroots Spearo admin</span>
-        <button onClick={() => navigate('/grassroots')}
+        <span className="text-white font-black text-sm">Clubs throughout NZ admin</span>
+        <button onClick={() => navigate('/clubs')}
           className="text-xs font-bold text-white bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg">View page ↗</button>
       </div>
 

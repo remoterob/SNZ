@@ -1,10 +1,11 @@
-// "Want your club up here?" — clubs put themselves forward for Grassroots
-// Spearo and send their footage as YouTube links. Posts to grassroots-submit.
+// "List or update your club" — clubs ask to be listed on Clubs throughout NZ,
+// send profile updates, and optionally YouTube links (Grassroots footage or
+// their own videos). Posts to grassroots-submit. ?club=<slug> preselects a club.
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { NZ_REGIONS } from '../lib/grassroots'
-import { GrassrootsShell } from './GrassrootsPage'
+import GrassrootsShell from '../components/ClubsShell'
 
 const SNZ_BLUE = '#2B6CB0'
 const inputCls = 'w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300'
@@ -24,6 +25,7 @@ function Field({ label, required, hint, children }) {
 
 export default function GrassrootsSubmit() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
   const [clubs, setClubs] = useState([])
   const [form, setForm] = useState({
     club_id: '', club_name: '', contact_name: '', contact_email: '', contact_phone: '',
@@ -35,8 +37,12 @@ export default function GrassrootsSubmit() {
   const [done, setDone] = useState(false)
 
   useEffect(() => {
-    supabase.from('clubs').select('id, name, region, town').eq('active', true).order('name')
-      .then(({ data }) => setClubs(data || []))
+    supabase.from('clubs').select('id, name, slug, region, town').eq('active', true).order('name')
+      .then(({ data }) => {
+        setClubs(data || [])
+        const pre = (data || []).find(c => c.slug === params.get('club'))
+        if (pre) setForm(f => ({ ...f, club_id: String(pre.id), club_name: pre.name, region: pre.region || '', town: pre.town || '' }))
+      })
   }, [])
 
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }))
@@ -82,17 +88,13 @@ export default function GrassrootsSubmit() {
           <div className="text-4xl mb-3">🤙</div>
           <h1 className="font-black text-gray-900 text-2xl">Thanks — we've got it</h1>
           <p className="text-sm text-gray-600 mt-3 leading-relaxed max-w-md mx-auto">
-            We've emailed {form.contact_email} with the next steps. If you haven't sent footage yet, reply to that
-            email with your YouTube links when they're ready.
+            We've emailed {form.contact_email} to confirm. We'll be in touch to get your club's profile
+            up to date. If you have videos to share later, just reply to that email with the YouTube links.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <button onClick={() => navigate('/grassroots/101')}
+            <button onClick={() => navigate('/clubs')}
               className="px-5 py-2.5 rounded-xl font-black text-sm text-white" style={{ background: SNZ_BLUE }}>
-              Grassroots 101 guide
-            </button>
-            <button onClick={() => navigate('/grassroots')}
-              className="px-5 py-2.5 rounded-xl font-black text-sm bg-white border border-gray-300 text-gray-700">
-              Back to the map
+              Back to the clubs
             </button>
           </div>
         </section>
@@ -105,12 +107,13 @@ export default function GrassrootsSubmit() {
   return (
     <GrassrootsShell>
       <div>
-        <h1 className="font-black text-gray-900 text-2xl">Want your club up here?</h1>
+        <h1 className="font-black text-gray-900 text-2xl">List or update your club</h1>
         <p className="text-sm text-gray-600 mt-2 leading-relaxed">
-          Put your club forward for Grassroots Spearo. Film your interviews and footage using the{' '}
-          <a href="/grassroots/101" className="font-bold" style={{ color: SNZ_BLUE }}>Grassroots 101 guide</a>,
-          upload the clips to YouTube as unlisted videos, and paste the links below. No footage yet? Send the form
-          anyway and we'll be in touch.
+          Want your club on the map, or want to improve its profile? Tell us about it below: who you are, what
+          you offer (spearfishing, freediving, training, comps, family dives…), when and where you dive, and how
+          people can join. Got videos? Put them on YouTube (unlisted is fine) and paste the links. You can also
+          film your own episode using the{' '}
+          <a href="/grassroots/101" className="font-bold" style={{ color: SNZ_BLUE }}>Grassroots 101 guide</a>.
         </p>
       </div>
 
@@ -157,7 +160,7 @@ export default function GrassrootsSubmit() {
           <input type="tel" value={form.contact_phone} onChange={set('contact_phone')} className={inputCls} maxLength={40} />
         </Field>
 
-        <Field label="YouTube links" hint="Unlisted videos are fine. One link per clip.">
+        <Field label="YouTube links (optional)" hint="Club videos or Grassroots-style footage. Unlisted is fine. One link per clip.">
           <div className="space-y-2">
             {links.map((l, i) => (
               <div key={i} className="flex gap-2">
@@ -176,7 +179,7 @@ export default function GrassrootsSubmit() {
           </div>
         </Field>
 
-        <Field label="Anything else we should know?" hint="Who's in the clips, best times to reach you, what makes your club different.">
+        <Field label="About your club" hint="Who you are, what you offer, when and where you dive, how to join, website or social links. Only public info will go on your profile.">
           <textarea value={form.notes} onChange={set('notes')} rows={4} className={inputCls} maxLength={3000} />
         </Field>
 
