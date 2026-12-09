@@ -4,6 +4,7 @@ import { supabase, adminToken } from '../lib/supabase'
 import CompCopilotFAB from './CompCopilotFAB'
 import { teamLeaderboard, openTeamLeaderboard, photographyLeaderboard, finSwimLeaderboard, superDiverLeaderboard, medalFor, deriveOpenSubFlags } from '../lib/nationalsScoring'
 import { toCSV, downloadCSV } from '../lib/csvExport'
+import { normaliseEmail, emailIlikePattern } from '../lib/email'
 import CheckInRollCall, { NATIONALS_CHECKIN_EVENTS, teamInNationalsEvent } from '../components/CheckInRollCall'
 import SponsorBar, { SponsorUploadSlot } from '../components/SponsorBar'
 import SocialCardExporter from '../components/SocialCardExporter'
@@ -142,13 +143,16 @@ function TeamModal({ team, compId, onClose, onSaved }) {
   // A team can be entered for someone who hasn't joined SNZ yet — this just
   // tells the admin who that is, so the follow-up isn't a surprise.
   const lookupDiver = async (email, setLookup, which) => {
-    const trimmed = (email || '').trim().toLowerCase()
+    const trimmed = normaliseEmail(email)
     if (!trimmed) { setLookup(null); return null }
     setChecking(which)
     try {
-      const { data } = await supabase.from('members')
+      // Case-insensitive: some members' emails are stored as they typed them
+      // (with capitals), so an exact match on the lowercased input misses them.
+      const { data, error } = await supabase.from('members')
         .select('id, name, email, membership_status, payment_status')
-        .eq('email', trimmed).maybeSingle()
+        .ilike('email', emailIlikePattern(trimmed)).limit(1).maybeSingle()
+      if (error) { console.error('Member lookup failed:', error.message); setLookup(null); return null }
       const result = !data
         ? { status: 'not_found', member: null }
         : { status: (data.membership_status === 'active' || data.payment_status === 'paid') ? 'active' : 'inactive', member: data }
