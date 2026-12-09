@@ -1,7 +1,7 @@
 // Grassroots 101 — how a club films its own Grassroots Spearo episode.
 // "Download PDF" uses the browser's print-to-PDF; print styles hide the chrome.
 import { useNavigate } from 'react-router-dom'
-import { GrassrootsShell } from './GrassrootsPage'
+import GrassrootsShell from '../components/ClubsShell'
 
 const SNZ_BLUE = '#2B6CB0'
 const SNZ_DARK = '#1e3a5f'
@@ -165,7 +165,7 @@ export default function Grassroots101() {
 
       <Card title="What good looks like">
         <p className="text-sm text-gray-600 leading-relaxed">
-          Watch any of the published episodes on the <a href="/grassroots" className="font-bold" style={{ color: SNZ_BLUE }}>Grassroots page</a> —
+          Watch any of the published episodes on the <a href="/clubs#episodes" className="font-bold" style={{ color: SNZ_BLUE }}>Clubs throughout NZ page</a> —
           they were all built from exactly this: a handful of interviews and a lot of footage of people diving and
           being a club.
         </p>

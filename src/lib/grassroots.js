@@ -1,4 +1,4 @@
-// Shared helpers for the Grassroots Spearo area (migration 045).
+// Shared helpers for the club finder / Grassroots area (migrations 045, 049).
 import { supabase, adminToken } from './supabase'
 
 export const NZ_REGIONS = [
@@ -15,28 +15,32 @@ export const NZ_CENTER = [-41.0, 173.5]
 // referrerPolicy="strict-origin-when-cross-origin" (sends only our origin).
 export const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 
-// Bare 11-char ID or any common YouTube URL shape → video ID (or null).
-export function youtubeId(input) {
-  const s = String(input || '').trim()
-  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s
-  const m = s.match(/(?:youtu\.be\/|v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/)
-  return m ? m[1] : null
-}
+export { youtubeId } from './clubs'
 
 export const youtubeThumb = (id) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`
 export const youtubeEmbed = (id) => `https://www.youtube-nocookie.com/embed/${id}?rel=0`
 
 const PUBLIC_CLUB_COLS =
   'id, name, slug, is_affiliated, active, contact_email, region, town, latitude, longitude, about, website, facebook_url, instagram_url, logo_url, show_on_map, episode_coming_soon'
+// Club profile columns from migration 049.
+const PROFILE_COLS = 'offers, meets, joining, founded_year, videos, links'
 
-// Public data for the map: active clubs flagged for the map, plus published episodes.
+// Public data for the club finder: active clubs flagged for the map, plus
+// published episodes. Falls back to the pre-049 columns if that migration
+// hasn't been applied yet, so the page never breaks on deploy order.
 export async function loadGrassrootsPublic() {
-  const [clubs, episodes] = await Promise.all([
-    supabase.from('clubs').select(PUBLIC_CLUB_COLS).eq('active', true).eq('show_on_map', true).order('name'),
+  const clubsQuery = (cols) =>
+    supabase.from('clubs').select(cols).eq('active', true).eq('show_on_map', true).order('name')
+  const [clubsFull, episodes] = await Promise.all([
+    clubsQuery(`${PUBLIC_CLUB_COLS}, ${PROFILE_COLS}`),
     supabase.from('grassroots_episodes')
       .select('id, club_id, youtube_video_id, title, summary, trip_leg, published_at')
       .order('published_at', { ascending: false, nullsFirst: false }),
   ])
+  let clubs = clubsFull
+  if (clubs.error && /column|42703/i.test(`${clubs.error.code} ${clubs.error.message}`)) {
+    clubs = await clubsQuery(PUBLIC_CLUB_COLS)
+  }
   if (clubs.error) throw clubs.error
   if (episodes.error) throw episodes.error
   return { clubs: clubs.data || [], episodes: episodes.data || [] }

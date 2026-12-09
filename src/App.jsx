@@ -65,12 +65,19 @@ import NearMissResults from './pages/NearMissResults'
 import NearMissAdmin from './pages/NearMissAdmin'
 import NationalSurvey from './pages/NationalSurvey'
 import NationalSurveyAdmin from './pages/NationalSurveyAdmin'
-// Grassroots pages pull in Leaflet — lazy-loaded so the rest of the hub doesn't pay for it.
-const GrassrootsPage = React.lazy(() => import('./pages/GrassrootsPage'))
+// Club finder / Grassroots pages pull in Leaflet — lazy-loaded so the rest of the hub doesn't pay for it.
+const ClubsPage = React.lazy(() => import('./pages/ClubsPage'))
+const ClubProfile = React.lazy(() => import('./pages/ClubProfile'))
 const Grassroots101 = React.lazy(() => import('./pages/Grassroots101'))
 const GrassrootsSubmit = React.lazy(() => import('./pages/GrassrootsSubmit'))
 const GrassrootsAdmin = React.lazy(() => import('./pages/GrassrootsAdmin'))
 const lazyPage = (el) => <React.Suspense fallback={<div className="p-8 text-center text-sm text-gray-400">Loading…</div>}>{el}</React.Suspense>
+
+// Redirect that keeps the query string, e.g. /grassroots?club=x → /clubs?club=x.
+function RedirectKeepSearch({ to }) {
+  const location = useLocation()
+  return <Navigate to={{ pathname: to, search: location.search, hash: location.hash }} replace />
+}
 import { divsOf, inDivision } from './lib/recordDivisions'
 
 function ProtectedRoute({ children }) {
@@ -1013,13 +1020,12 @@ function SNZHub() {
       hidden: true,
     },
     {
-      title: 'Grassroots Spearo',
-      desc: 'Our video series profiling the clubs that make NZ spearfishing. Watch the episodes, find a club near you on the map, or put your own club forward.',
-      onClick: () => navigate('/grassroots'),
-      icon: <img src="/grassroots/grassroots-spearo-logo.jpg" alt="" className="w-full h-full object-contain" />,
-      iconPlain: true,
+      title: 'Clubs throughout NZ',
+      desc: "Find a spearfishing or freediving club near you. Interactive map, club profiles with what each club offers and how to join, plus the Grassroots Spearo episodes.",
+      onClick: () => navigate('/clubs'),
+      icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={SNZ_BLUE} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>,
       status: 'live',
-      summary: "Club map, episodes and what's coming soon",
+      summary: 'Club map, profiles and Grassroots episodes',
     },
     {
       title: 'Inspiration',
@@ -1233,7 +1239,11 @@ export default function App() {
       <Route path="/admin/near-miss"   element={<ProtectedRoute><NearMissAdmin /></ProtectedRoute>} />
       <Route path="/national-survey"   element={<NationalSurvey />} />
       <Route path="/admin/national-survey" element={<ProtectedRoute><NationalSurveyAdmin /></ProtectedRoute>} />
-      <Route path="/grassroots"          element={lazyPage(<GrassrootsPage />)} />
+      <Route path="/clubs"               element={lazyPage(<ClubsPage />)} />
+      <Route path="/clubs/update"        element={lazyPage(<GrassrootsSubmit />)} />
+      <Route path="/clubs/:slug"         element={lazyPage(<ClubProfile />)} />
+      {/* Old Grassroots links (incl. ?club=<slug> shared on Facebook) land on the club finder. */}
+      <Route path="/grassroots"          element={<RedirectKeepSearch to="/clubs" />} />
       <Route path="/grassroots/101"      element={lazyPage(<Grassroots101 />)} />
       <Route path="/grassroots/submit"   element={lazyPage(<GrassrootsSubmit />)} />
       <Route path="/admin/grassroots"    element={<ProtectedRoute>{lazyPage(<GrassrootsAdmin />)}</ProtectedRoute>} />

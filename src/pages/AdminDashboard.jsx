@@ -70,8 +70,8 @@ export default function AdminDashboard() {
       color: 'bg-amber-500'
     },
     {
-      title: 'Grassroots Spearo',
-      description: 'Club map details, episodes and club submissions for the Grassroots series',
+      title: 'Clubs throughout NZ',
+      description: 'Club profiles and map, Grassroots episodes, and club listing requests',
       icon: MapPin,
       path: '/admin/grassroots',
       color: 'bg-teal-500'
