@@ -244,7 +244,7 @@ export default function NationalsPage() {
           </button>
           <button onClick={() => setActiveTab('overview')}
             className="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 text-white font-bold text-sm px-4 py-2 rounded-full border border-white/30 transition">
-            🏆 Prize Giving & Dinner · Sat 23 Jan
+            🏆 Prize Giving & Dinner · Sat 23 Jan · Tairua Rugby Club
           </button>
         </div>
 
@@ -328,9 +328,17 @@ export default function NationalsPage() {
                   <p className="text-xs font-black text-emerald-700 uppercase tracking-widest mb-1">Prize Giving & Dinner</p>
                   <h2 className="text-xl font-black text-gray-900 mb-2">Saturday night, 23 January 2027</h2>
                   <p className="text-gray-700 text-sm leading-relaxed">
-                    Prize giving is held over dinner on Saturday night, straight after <strong>day two of the Open</strong>.
-                    Come along to celebrate the week and see the trophies presented.
+                    <strong>Tairua Rugby Club</strong>, 2 Manaia Road, Tairua 3508.
+                    Prize giving is held over dinner after <strong>day two of the Open</strong>, starting once weigh-in
+                    has finished and scoring is complete. Come along to celebrate the week and see the trophies presented.
                   </p>
+                  <div className="flex flex-wrap gap-2 mt-4">
+                    <a href="https://www.google.com/maps/search/?api=1&query=Tairua+Rugby+Club%2C+2+Manaia+Road%2C+Tairua+3508"
+                      target="_blank" rel="noopener noreferrer"
+                      className="text-xs font-bold px-3 py-1.5 rounded-lg border border-emerald-300 text-emerald-800 bg-white hover:bg-emerald-100 transition">
+                      📍 Map
+                    </a>
+                  </div>
                 </div>
               </div>
             </div>
