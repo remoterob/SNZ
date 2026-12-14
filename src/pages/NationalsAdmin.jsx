@@ -4,6 +4,7 @@ import { supabase, adminToken } from '../lib/supabase'
 import CompCopilotFAB from './CompCopilotFAB'
 import { teamLeaderboard, openTeamLeaderboard, photographyLeaderboard, finSwimLeaderboard, superDiverLeaderboard, medalFor, deriveOpenSubFlags } from '../lib/nationalsScoring'
 import { toCSV, downloadCSV } from '../lib/csvExport'
+import { nationalsEntryColumns } from '../lib/nationalsEntryExport'
 import { normaliseEmail, emailIlikePattern } from '../lib/email'
 import CheckInRollCall, { NATIONALS_CHECKIN_EVENTS, teamInNationalsEvent } from '../components/CheckInRollCall'
 import SponsorBar, { SponsorUploadSlot } from '../components/SponsorBar'
@@ -657,35 +658,7 @@ function RegistrationsTab({ teams, comp, loading, onRefresh }) {
   }
 
   const exportEntries = () => {
-    const eventNames = (t) => Object.entries(t.nationals_event || {})
-      .filter(([, v]) => v).map(([k]) => EVENT_LABELS[k]).filter(Boolean).join('; ')
-    const merchStr = (m) => {
-      if (!m) return ''
-      const parts = []
-      if (m.jacket?.size) parts.push(`Jacket ${m.jacket.gender || ''} ${m.jacket.size}`.trim())
-      if (m.shirt?.size) parts.push(`Shirt ${m.shirt.gender || ''} ${m.shirt.size}`.trim())
-      if (m.meal_qty) parts.push(`Meals x${m.meal_qty}`)
-      return parts.join('; ')
-    }
-    const hasD2 = (t) => !!(t._d2 || t.diver2_email)
-    const columns = [
-      { label: 'Team Name', value: t => t.team_name || '' },
-      { label: 'Type', value: t => t.nationals_event?.is_individual ? 'Individual' : 'Pair' },
-      { label: 'Status', value: t => t.status || '' },
-      { label: 'Diver 1', value: t => t._d1?.name || '' },
-      { label: 'Diver 1 Email', value: t => t._d1?.email || '' },
-      { label: 'Diver 2', value: t => t._d2?.name || '' },
-      { label: 'Diver 2 Email', value: t => t._d2?.email || t.diver2_email || '' },
-      { label: 'Events', value: t => eventNames(t) },
-      { label: 'D1 Payment', value: t => t.payment_status || '' },
-      { label: 'D2 Payment', value: t => hasD2(t) ? (t.diver2_payment_status || '') : '' },
-      { label: 'Entry Fee ($)', value: t => t.entry_fee_cents ? (t.entry_fee_cents / 100).toFixed(2) : '' },
-      { label: 'Merch D1', value: t => merchStr(t.merch_d1) },
-      { label: 'Merch D2', value: t => merchStr(t.merch_d2) },
-      { label: 'Safety Diver', value: t => t.nationals_event?.safety_diver_name || '' },
-      { label: 'Stripe PI', value: t => t.stripe_payment_intent_id || '' },
-      { label: 'Registered', value: t => t.created_at ? new Date(t.created_at).toLocaleString('en-NZ') : '' },
-    ]
+    const columns = nationalsEntryColumns(EVENT_LABELS)
     const stamp = new Date().toISOString().slice(0, 10)
     downloadCSV(`nationals-2027-entries-${filter}-${stamp}.csv`, toCSV(filtered, columns))
   }
@@ -2280,9 +2253,9 @@ export default function NationalsAdmin() {
         .from('comp_teams').select('*').eq('competition_id', compData.id)
 
       const enriched = await Promise.all((teamData || []).map(async team => {
-        const { data: d1 } = await supabase.from('members').select('name, email, gender, dob').eq('id', team.diver1_member_id).maybeSingle()
+        const { data: d1 } = await supabase.from('members').select('name, email, gender, dob, phone, club, region, member_number, emergency_contact, emergency_phone').eq('id', team.diver1_member_id).maybeSingle()
         const d2 = team.diver2_member_id
-          ? (await supabase.from('members').select('name, email, gender, dob').eq('id', team.diver2_member_id).maybeSingle()).data
+          ? (await supabase.from('members').select('name, email, gender, dob, phone, club, region, member_number, emergency_contact, emergency_phone').eq('id', team.diver2_member_id).maybeSingle()).data
           : null
         // Women's / Silver Oldie derived from current profiles (same rule as the public board)
         const nationals_event = deriveOpenSubFlags(team.nationals_event, d1, d2, compData.event_dates?.open?.start)
