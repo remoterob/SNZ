@@ -231,17 +231,18 @@ exports.handler = async (event) => {
             finswim: 'Fin Swimming',
           }
           let feesSection = ''
+          // category_fees values are whole NZD dollars (not cents)
           if (comp.category_fees) {
             const lines = []
             for (const [key, val] of Object.entries(comp.category_fees)) {
               if (key === 'merch') {
-                if (val.jacket?.price) lines.push(`  - Jacket: $${(val.jacket.price / 100).toFixed(2)}`)
-                if (val.shirt?.price) lines.push(`  - Shirt: $${(val.shirt.price / 100).toFixed(2)}`)
+                if (val.jacket?.price) lines.push(`  - Jacket: $${val.jacket.price}`)
+                if (val.shirt?.price) lines.push(`  - Shirt: $${val.shirt.price}`)
               } else if (key === 'meal') {
-                if (val.price) lines.push(`  - Gala dinner ticket: $${(val.price / 100).toFixed(2)}`)
+                if (val.price) lines.push(`  - Gala dinner ticket: $${val.price}`)
               } else if (EVENT_NAMES[key]) {
-                const std = val.standard != null ? `$${(val.standard / 100).toFixed(2)} pp` : 'TBC'
-                const eb = val.early_bird != null ? ` (early bird: $${(val.early_bird / 100).toFixed(2)} pp)` : ''
+                const std = val.standard != null ? `$${val.standard} pp` : 'TBC'
+                const eb = val.early_bird != null ? ` (early bird: $${val.early_bird} pp)` : ''
                 lines.push(`  - ${EVENT_NAMES[key]}: ${std}${eb}`)
               }
             }
