@@ -140,3 +140,8 @@ $$;
 
 revoke all on function public.agm_join_link(uuid) from public;
 grant execute on function public.agm_join_link(uuid) to authenticated;
+
+-- Belt and braces: no direct API access to the private link table, and the
+-- join function is for signed-in users only.
+revoke execute on function public.agm_join_link(uuid) from anon;
+revoke all on table public.agm_meeting_links from anon, authenticated;
