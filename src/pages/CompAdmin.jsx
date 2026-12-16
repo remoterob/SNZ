@@ -711,7 +711,7 @@ export default function CompAdmin() {
         {tab === 'checkin' && <CheckInTab comp={comp} teams={teams} members={members} boats={boats} onRefresh={fetchAll} showToast={showToast} />}
         {tab === 'weighin' && (comp.scoring_mode === 'catfish_count'
           ? <CatfishWeighInTab comp={comp} teams={activeTeams} members={members} pendingDivers={pendingDivers} onRefresh={fetchAll} showToast={showToast} />
-          : <WeighInTab comp={comp} teams={activeTeams} members={members} fish={fish} weighins={weighins} onRefresh={fetchAll} showToast={showToast} />)}
+          : <WeighInTab comp={comp} teams={activeTeams} members={members} pendingDivers={pendingDivers} fish={fish} weighins={weighins} onRefresh={fetchAll} showToast={showToast} />)}
         {tab === 'leaderboard' && (comp.scoring_mode === 'catfish_count'
           ? <CatfishLeaderboardTab teams={activeTeams} members={members} pendingDivers={pendingDivers} />
           : <AdminLeaderboard comp={comp} teams={activeTeams} weighins={weighins} fish={fish} />)}
@@ -1978,7 +1978,7 @@ function TeamsTab({ teams, members, pendingDivers, weighins, comp, onRefresh, sh
 }
 
 // ── Weigh-in Tab ─────────────────────────────────────────────────────────────
-function WeighInTab({ comp, teams, members, fish, weighins: initialWeighins, onRefresh, showToast }) {
+function WeighInTab({ comp, teams, members, pendingDivers = {}, fish, weighins: initialWeighins, onRefresh, showToast }) {
   const [selectedTeam, setSelectedTeam] = useState(null)
   const [weights, setWeights] = useState({})  // key: `${fishId}-${instance}` → kg value
   const [teamCatchPhotoUrl, setTeamCatchPhotoUrl] = useState(null)
