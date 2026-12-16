@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase, adminToken } from '../lib/supabase'
 import CompCopilotFAB from './CompCopilotFAB'
@@ -1764,22 +1764,53 @@ function DivisionLeaderboard({ divId, teams, allWeighins }) {
 // ── Standard Division Results ─────────────────────────────────────────────────
 function StandardDivisionResults({ divId, comp, teams, fishLists, allWeighins, onRefresh }) {
   const [selectedTeam, setSelectedTeam] = useState(null)
-  const [selectedDay, setSelectedDay] = useState(1)
+  // Open is a 2-day event. The weighmaster sets the day once at the top, then
+  // clicks each team as they come to the scales. Remembered per competition so
+  // a page refresh mid-weigh-in doesn't flip back to Day 1.
+  const dayKey = `nat-weighin-day-${comp.id}`
+  const [selectedDay, setSelectedDayState] = useState(() => {
+    try { return parseInt(localStorage.getItem(dayKey), 10) === 2 ? 2 : 1 } catch { return 1 }
+  })
+  const setSelectedDay = d => {
+    setSelectedDayState(d)
+    try { localStorage.setItem(dayKey, String(d)) } catch { /* ignore */ }
+  }
   const isOpen = divId === 'open'
   const divTeams = teamsInDiv(teams, divId)
   const fishList = fishLists[divId] || []
 
-  const openWeighIn = (team, day) => { setSelectedTeam(team); setSelectedDay(day) }
+  // On a phone the scoring panel sits under a long team list — bring it into view.
+  const panelRef = useRef(null)
+  useEffect(() => {
+    if (selectedTeam) panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [selectedTeam?.id])
+
+  const dayWeighedCount = d => divTeams.filter(t => allWeighins.some(w =>
+    w.team_id === t.id && w.division === divId && (w.day || 1) === d)).length
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div className="space-y-3">
+        {isOpen && (
+          <div className="bg-white border-2 border-blue-200 rounded-2xl p-4">
+            <p className="text-xs font-black text-gray-500 uppercase tracking-wider mb-2">Weigh-in day</p>
+            <div className="grid grid-cols-2 gap-2">
+              {[1, 2].map(d => (
+                <button key={d} onClick={() => setSelectedDay(d)}
+                  className={`py-3 rounded-xl border-2 font-black text-base transition ${selectedDay === d ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'}`}>
+                  Day {d}
+                  <span className="block text-xs font-semibold text-gray-400">{dayWeighedCount(d)} / {divTeams.length} weighed in</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
           <div className="px-4 py-3 border-b border-gray-100 bg-gray-50">
-            <h3 className="font-bold text-gray-900">Competitors</h3>
+            <h3 className="font-bold text-gray-900">Competitors{isOpen ? ` — Day ${selectedDay}` : ''}</h3>
             <p className="text-xs text-gray-400 mt-0.5">
-              {divTeams.length} teams · {fishList.length} species in list
-              {isOpen ? ' · 2-day event — weigh in each day separately' : ' · Click to weigh in'}
+              {divTeams.length} teams · {fishList.length} species in list · Click a team to weigh in
             </p>
           </div>
           {divTeams.length === 0 ? (
@@ -1787,36 +1818,12 @@ function StandardDivisionResults({ divId, comp, teams, fishLists, allWeighins, o
           ) : (
             <div className="divide-y divide-gray-100">
               {divTeams.map(t => {
-                const tw = allWeighins.filter(w => w.team_id === t.id && w.division === divId)
-
-                if (isOpen) {
-                  const day1 = tw.filter(w => (w.day || 1) === 1).reduce((s, w) => s + (w.points_awarded || 0), 0)
-                  const day2 = tw.filter(w => w.day === 2).reduce((s, w) => s + (w.points_awarded || 0), 0)
-                  const has1 = tw.some(w => (w.day || 1) === 1)
-                  const has2 = tw.some(w => w.day === 2)
-                  return (
-                    <div key={t.id} className="px-4 py-3 flex items-center gap-3">
-                      <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-gray-900 text-sm truncate">{t.team_name}</p>
-                        <p className="text-xs text-gray-400 truncate">
-                          {t._d1?.name || '?'}{!t.nationals_event?.is_individual && (t._d2?.name || t.diver2_email) ? ` & ${t._d2?.name || t.diver2_email}` : ''}
-                        </p>
-                      </div>
-                      <button onClick={() => openWeighIn(t, 1)}
-                        className={`px-2.5 py-1.5 rounded-lg text-xs font-black flex-shrink-0 border ${selectedTeam?.id === t.id && selectedDay === 1 ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300'}`}
-                        style={{ color: SNZ_BLUE }}>
-                        D1{has1 ? ` · ${day1}pt` : ''}
-                      </button>
-                      <button onClick={() => openWeighIn(t, 2)}
-                        className={`px-2.5 py-1.5 rounded-lg text-xs font-black flex-shrink-0 border ${selectedTeam?.id === t.id && selectedDay === 2 ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300'}`}
-                        style={{ color: SNZ_BLUE }}>
-                        D2{has2 ? ` · ${day2}pt` : ''}
-                      </button>
-                    </div>
-                  )
-                }
-
+                const all = allWeighins.filter(w => w.team_id === t.id && w.division === divId)
+                const tw = isOpen ? all.filter(w => (w.day || 1) === selectedDay) : all
                 const total = tw.reduce((s, w) => s + (w.points_awarded || 0), 0)
+                const otherDay = selectedDay === 1 ? 2 : 1
+                const otherTw = isOpen ? all.filter(w => (w.day || 1) === otherDay) : []
+                const otherTotal = otherTw.reduce((s, w) => s + (w.points_awarded || 0), 0)
                 const isSelected = selectedTeam?.id === t.id
                 return (
                   <button key={t.id}
@@ -1828,13 +1835,18 @@ function StandardDivisionResults({ divId, comp, teams, fishLists, allWeighins, o
                         {t._d1?.name || '?'}{!t.nationals_event?.is_individual && (t._d2?.name || t.diver2_email) ? ` & ${t._d2?.name || t.diver2_email}` : ''}
                       </p>
                     </div>
-                    {tw.length > 0 ? (
-                      <span className="text-xs font-black flex-shrink-0" style={{ color: SNZ_BLUE }}>
-                        {total} pts · {tw.filter(w => !w.is_bulk).length} fish
-                      </span>
-                    ) : (
-                      <span className="text-xs text-gray-300 flex-shrink-0">No entry</span>
-                    )}
+                    <div className="text-right flex-shrink-0">
+                      {tw.length > 0 ? (
+                        <span className="text-xs font-black" style={{ color: SNZ_BLUE }}>
+                          {total} pts · {tw.filter(w => !w.is_bulk).length} fish
+                        </span>
+                      ) : (
+                        <span className="text-xs text-gray-300">No entry</span>
+                      )}
+                      {isOpen && otherTw.length > 0 && (
+                        <span className="block text-[11px] text-gray-400">Day {otherDay}: {otherTotal} pts</span>
+                      )}
+                    </div>
                   </button>
                 )
               })}
@@ -1842,7 +1854,8 @@ function StandardDivisionResults({ divId, comp, teams, fishLists, allWeighins, o
           )}
         </div>
 
-        {selectedTeam && (
+        <div ref={panelRef} className="scroll-mt-4 space-y-3">
+          {selectedTeam && (
           <div className="bg-white border border-gray-200 rounded-xl mb-3">
             <TeamPhotoCapture competitionId={comp.id} team={selectedTeam}
               onSaved={onRefresh} showToast={(m, t) => t === 'error' && alert(m)} />
@@ -1862,6 +1875,7 @@ function StandardDivisionResults({ divId, comp, teams, fishLists, allWeighins, o
             onClose={() => setSelectedTeam(null)}
           />
         )}
+        </div>
       </div>
 
       <DivisionLeaderboard divId={divId} teams={teams} allWeighins={allWeighins} />
