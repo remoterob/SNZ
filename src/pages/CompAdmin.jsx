@@ -5,6 +5,7 @@ import CompCopilotFAB from './CompCopilotFAB'
 import CheckInRollCall from '../components/CheckInRollCall'
 import SocialCardExporter from '../components/SocialCardExporter'
 import TeamPhotoCapture from '../components/TeamPhotoCapture'
+import { printWeighInSheet } from '../lib/weighInSheet'
 import { SNZ_RULES_URL, SNZ_RULES_EDITION } from '../lib/rules'
 
 const SNZ_BLUE = '#2B6CB0'
@@ -2033,7 +2034,6 @@ function WeighInTab({ comp, teams, members, pendingDivers = {}, fish, weighins: 
       const rows = []
 
       if (comp.scoring_mode === 'standard' || comp.scoring_mode === 'standard_self_submit') {
-        const allWeighed = comp.scoring_mode === 'standard_self_submit'
         // Insert newly ticked species (not already saved)
         for (const f of fish) {
           const instances = f.allow_multiples ? f.max_count : 1
@@ -2042,24 +2042,18 @@ function WeighInTab({ comp, teams, members, pendingDivers = {}, fish, weighins: 
             if (!(key in weights)) continue  // not ticked this session
             const alreadySaved = teamWeighins.find(w => w.fish_id === f.id && w.instance === inst && !w.is_bulk)
             if (alreadySaved) continue  // already in DB, skip
-            if (f.weigh_separately || allWeighed) {
-              const kg = parseFloat(weights[key]) || 0
-              rows.push({
-                competition_id: comp.id, team_id: selectedTeam.id,
-                fish_id: f.id, fish_name: f.species_name,
-                weight_kg: kg || null, points_awarded: calcPoints(f, kg, 'standard'),
-                instance: inst, is_bulk: false,
-                catch_photo_url: teamCatchPhotoUrl || null,
-              })
-            } else {
-              rows.push({
-                competition_id: comp.id, team_id: selectedTeam.id,
-                fish_id: f.id, fish_name: f.species_name,
-                weight_kg: null, points_awarded: f.points || 100,
-                instance: inst, is_bulk: false,
-                catch_photo_url: teamCatchPhotoUrl || null,
-              })
-            }
+            // Any fish can be weighed on its own (needed for heaviest-fish
+            // trophies): its weight scores 10 pts/kg capped at max_weight_kg
+            // (8 kg = 80 pts). With no weight it scores the species base points
+            // and is covered by the bulk total instead.
+            const kg = parseFloat(weights[key]) || 0
+            rows.push({
+              competition_id: comp.id, team_id: selectedTeam.id,
+              fish_id: f.id, fish_name: f.species_name,
+              weight_kg: kg || null, points_awarded: calcPoints(f, kg, 'standard'),
+              instance: inst, is_bulk: false,
+              catch_photo_url: teamCatchPhotoUrl || null,
+            })
           }
         }
 
@@ -2149,6 +2143,9 @@ function WeighInTab({ comp, teams, members, pendingDivers = {}, fish, weighins: 
   }
 
   const isStandard = comp.scoring_mode === 'standard' || comp.scoring_mode === 'standard_self_submit'
+  // Alphabetical so the weighmaster can find a species quickly under pressure.
+  const sortedFish = [...fish].sort((a, b) =>
+    (a.species_name || '').localeCompare(b.species_name || '', 'en', { sensitivity: 'base' }))
   const isSelfSubmitMode = comp.scoring_mode === 'standard_self_submit'
 
   // For display: which fish are ticked in current state
@@ -2168,12 +2165,23 @@ function WeighInTab({ comp, teams, members, pendingDivers = {}, fish, weighins: 
       )}
       <div className="flex items-start justify-between gap-3 mb-4 flex-wrap">
         <p className="text-sm text-gray-500 flex-1 min-w-0">
-          {isSelfSubmitMode ? 'Tick each species and enter weight — every fish requires a weight entry. Teams can also submit via the competition page.' : isStandard ? 'Tick species claimed, enter bulk weight below. Separately-weighed fish get their own weight entry.' : 'Tick each species claimed. Points are fixed.'}
+          {isSelfSubmitMode ? 'Tick each species and enter weight — every fish requires a weight entry. Teams can also submit via the competition page.' : isStandard ? 'Tick species claimed. Any fish can be weighed on its own (counts up to 8 kg); put the rest in the bulk weight below.' : 'Tick each species claimed. Points are fixed.'}
         </p>
-        <button onClick={exportWeighInCSV}
-          className="px-4 py-2 rounded-lg text-sm font-bold border border-gray-300 text-gray-700 hover:bg-gray-50 transition flex-shrink-0">
-          ↓ Export CSV
-        </button>
+        <div className="flex gap-2 flex-shrink-0">
+          <button onClick={() => printWeighInSheet({
+              title: comp.name, subtitle: 'Weigh-in',
+              teams: [...teams].sort((x, y) => (x.team_name || '').localeCompare(y.team_name || ''))
+                .map(t => ({ name: t.team_name, divers: teamRosterLabel(t, members, pendingDivers) })),
+              fish,
+            })}
+            className="px-4 py-2 rounded-lg text-sm font-bold border border-gray-300 text-gray-700 hover:bg-gray-50 transition">
+            🖨 Print sheet
+          </button>
+                  <button onClick={exportWeighInCSV}
+            className="px-4 py-2 rounded-lg text-sm font-bold border border-gray-300 text-gray-700 hover:bg-gray-50 transition">
+            ↓ Export CSV
+          </button>
+        </div>
       </div>
 
       {/* Team selector */}
@@ -2241,7 +2249,7 @@ function WeighInTab({ comp, teams, members, pendingDivers = {}, fish, weighins: 
           <div className="p-5">
             {/* Fish claim list */}
             <div className="space-y-2 mb-5">
-              {fish.map(f => {
+              {sortedFish.map(f => {
                 const instances = f.allow_multiples ? f.max_count : 1
                 return Array.from({ length: instances }, (_, i) => i + 1).map(inst => {
                   const key = `${f.id}-${inst}`
@@ -2260,7 +2268,7 @@ function WeighInTab({ comp, teams, members, pendingDivers = {}, fish, weighins: 
                         if (key in weights) {
                           const w = { ...weights }; delete w[key]; setWeights(w)
                         } else {
-                          setWeights(w => ({ ...w, [key]: isSepWeigh ? '' : true }))
+                          setWeights(w => ({ ...w, [key]: isStandard ? '' : true }))
                         }
                       }}
                         className={`w-7 h-7 rounded-lg border-2 flex items-center justify-center flex-shrink-0 transition font-black text-sm ${
@@ -2288,12 +2296,13 @@ function WeighInTab({ comp, teams, members, pendingDivers = {}, fish, weighins: 
                       </div>
 
                       {/* Weight input for separately-weighed fish */}
-                      {isStandard && isSepWeigh && isTicked && !savedEntry && (
+                      {isStandard && isTicked && !savedEntry && (
                         <div className="flex items-center gap-1 flex-shrink-0">
                           <input type="number" step="0.01" min="0"
                             value={typeof weights[key] === 'string' ? weights[key] : ''}
                             onChange={e => setWeights(w => ({ ...w, [key]: e.target.value }))}
-                            placeholder="kg"
+                            placeholder={isSepWeigh ? 'kg' : 'opt.'}
+                            title={isSepWeigh ? 'Weight of this fish' : 'Optional: weigh this fish on its own (counts up to 8 kg), or leave blank and include it in the bulk total'}
                             className="w-20 border border-amber-300 rounded-lg px-2 py-1.5 text-sm text-center focus:outline-none focus:ring-2 focus:ring-amber-300" />
                           <span className="text-xs text-gray-400">kg</span>
                           {parseFloat(weights[key]) > 0 && (
@@ -2303,13 +2312,13 @@ function WeighInTab({ comp, teams, members, pendingDivers = {}, fish, weighins: 
                           )}
                         </div>
                       )}
-                      {isStandard && isSepWeigh && savedEntry && (
+                      {isStandard && savedEntry && (
                         <div className="flex items-center gap-2 flex-shrink-0">
-                          <span className="text-sm font-bold text-gray-700">{savedEntry.weight_kg} kg</span>
+                          {savedEntry.weight_kg != null && <span className="text-sm font-bold text-gray-700">{savedEntry.weight_kg} kg</span>}
                           <button onClick={() => deleteEntry(savedEntry.id)} className="text-red-400 hover:text-red-600 text-xs font-bold">✕</button>
                         </div>
                       )}
-                      {savedEntry && !isSepWeigh && (
+                      {savedEntry && !isStandard && (
                         <button onClick={() => deleteEntry(savedEntry.id)} className="text-red-400 hover:text-red-600 text-xs font-bold flex-shrink-0">✕</button>
                       )}
                     </div>
@@ -2321,8 +2330,8 @@ function WeighInTab({ comp, teams, members, pendingDivers = {}, fish, weighins: 
             {/* Bulk weight entry (standard mode only — not used in self-submit) */}
             {isStandard && !isSelfSubmitMode && (
               <div className={`rounded-xl border-2 p-4 mb-5 ${savedBulk ? 'border-blue-300 bg-blue-50' : 'border-dashed border-gray-300 bg-gray-50'}`}>
-                <p className="text-sm font-black text-gray-900 mb-1">Total bulk weight of catch</p>
-                <p className="text-xs text-gray-500 mb-3">Combined weight of all fish in the bin. Any fish over 8 kg must be weighed separately — only 8 kg will be counted for that fish. Fish under 8 kg go in the bin as normal.</p>
+                <p className="text-sm font-black text-gray-900 mb-1">Total bulk weight of the rest of the catch</p>
+                <p className="text-xs text-gray-500 mb-3">Combined weight of the fish in the bin. <strong>Don't include any fish that was given its own weight above.</strong> Any fish over 8 kg must be weighed separately — only 8 kg will be counted for that fish.</p>
                 {savedBulk ? (
                   <div className="flex items-center justify-between">
                     <div>
@@ -2360,30 +2369,23 @@ function WeighInTab({ comp, teams, members, pendingDivers = {}, fish, weighins: 
               }, 0)
               if (tickedCount === 0 && !savedBulk && !weights['__bulk__']) return null
 
-              // In self-submit mode all fish are individually weighed; in standard only weigh_separately ones
-              const pendingSepPts = fish.reduce((n, f) => {
-                if (!isSelfSubmitMode && !f.weigh_separately) return n
+              // Every ticked fish scores its base points plus any individual weight (capped)
+              const pendingFishPts = sortedFish.reduce((n, f) => {
                 const instances = f.allow_multiples ? f.max_count : 1
                 return n + Array.from({length:instances},(_,i)=>i+1).reduce((s, inst) => {
                   const key = `${f.id}-${inst}`
                   if (!(key in weights)) return s
-                  return s + calcPoints(f, weights[key], 'standard')
+                  return s + calcPoints(f, typeof weights[key] === 'string' ? weights[key] : 0, 'standard')
                 }, 0)
               }, 0)
               const pendingBulk = calcBulkBonus(weights['__bulk__'] || 0)
-              // Count non-weighed species (standard only — self-submit has no flat-rate fish)
-              const pendingNonWeighedSpecies = isSelfSubmitMode ? 0 : fish.reduce((n, f) => {
-                if (f.weigh_separately) return n
-                const instances = f.allow_multiples ? f.max_count : 1
-                return n + Array.from({length:instances},(_,i)=>i+1).filter(inst => `${f.id}-${inst}` in weights).length
-              }, 0)
               const pendingBingoPoints = fish.reduce((sum, f) => {
                 const instances = f.allow_multiples ? f.max_count : 1
                 const ticked = Array.from({length:instances},(_,i)=>i+1).filter(inst => `${f.id}-${inst}` in weights).length
                 return sum + ticked * calcPoints(f, null, comp.scoring_mode, selectedTeam?.category)
               }, 0)
 
-              const pendingStdPts = pendingNonWeighedSpecies * 100 + pendingSepPts + pendingBulk
+              const pendingStdPts = pendingFishPts + pendingBulk
               const previewTotal = savedTotal + (isStandard ? pendingStdPts : pendingBingoPoints)
               const hasPending = pendingStdPts > 0 || pendingBingoPoints > 0
 
