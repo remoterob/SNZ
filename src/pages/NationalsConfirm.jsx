@@ -615,7 +615,7 @@ export default function NationalsConfirm() {
                     <button type="button" onClick={() => setMealQty(q => q + 1)}
                       className="w-8 h-8 rounded-lg border border-gray-300 text-gray-600 font-bold text-lg flex items-center justify-center hover:bg-gray-50">+</button>
                   </div>
-                  {mealQty > 0 && <span className="text-sm font-bold text-gray-700">${(categoryFees.meal.price * mealQty / 100).toFixed(2)}</span>}
+                  {mealQty > 0 && <span className="text-sm font-bold text-gray-700">${categoryFees.meal.price * mealQty}</span>}
                 </div>
               </div>
             )}
