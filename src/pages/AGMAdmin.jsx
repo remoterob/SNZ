@@ -1,6 +1,19 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { supabase, adminToken } from '../lib/supabase'
+
+// Meet link + online registrants are private (migration 051) — go via the
+// service-role agm-admin function.
+async function agmAdmin(action, payload) {
+  const res = await fetch('/.netlify/functions/agm-admin', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ adminToken: adminToken(), action, ...payload }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || `agm-admin ${action} failed`)
+  return data
+}
 
 const SNZ_BLUE = '#2B6CB0'
 
@@ -166,13 +179,8 @@ function MeetingAdmin({ meeting, onEdit, onChange }) {
             <h2 className="text-xl font-black text-gray-900">{meeting.title}</h2>
             <p className="text-sm text-gray-500">{fmtDate(meeting.meeting_date)}</p>
             {meeting.location && <p className="text-sm text-gray-500">📍 {meeting.location}</p>}
-            {meeting.virtual_join_url && (
-              <a
-                href={meeting.virtual_join_url.startsWith('http') ? meeting.virtual_join_url : `https://${meeting.virtual_join_url}`}
-                target="_blank" rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 mt-1 text-xs font-bold text-blue-600 hover:underline">
-                🔗 {meeting.virtual_join_url}
-              </a>
+            {meeting.virtual_enabled && (
+              <p className="mt-1 text-xs font-bold text-blue-600">🎥 Online attendance on (Meet link is only shown to registered members on the day)</p>
             )}
           </div>
           <div className="flex gap-2">
@@ -261,9 +269,11 @@ function MeetingAdmin({ meeting, onEdit, onChange }) {
                     <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${
                       a.source === 'secretary'
                         ? 'bg-amber-50 text-amber-700 border-amber-200'
-                        : 'bg-blue-50 text-blue-700 border-blue-200'
+                        : a.source === 'virtual'
+                          ? 'bg-purple-50 text-purple-700 border-purple-200'
+                          : 'bg-blue-50 text-blue-700 border-blue-200'
                     }`}>
-                      {a.source === 'secretary' ? '✍ On floor' : '📱 Self'}
+                      {a.source === 'secretary' ? '✍ On floor' : a.source === 'virtual' ? '🎥 Online' : '📱 Self'}
                     </span>
                   </div>
                 ))}
@@ -272,6 +282,8 @@ function MeetingAdmin({ meeting, onEdit, onChange }) {
           </div>
         )}
       </div>
+
+      {meeting.virtual_enabled && <OnlineRegistrants meeting={meeting} />}
 
       {/* Motions */}
       <div className="bg-white rounded-2xl border border-gray-200 p-5">
@@ -580,6 +592,52 @@ function FloorEntry({ motion, onChange }) {
   )
 }
 
+function OnlineRegistrants({ meeting }) {
+  const [rows, setRows] = useState(null)
+  const [error, setError] = useState('')
+  const [show, setShow] = useState(false)
+
+  useEffect(() => {
+    agmAdmin('listRegistrants', { meetingId: meeting.id })
+      .then(d => setRows(d.registrants || []))
+      .catch(e => setError(e.message))
+  }, [meeting.id])
+
+  const joined = (rows || []).filter(r => r.joined).length
+
+  return (
+    <div className="bg-white rounded-2xl border border-gray-200 p-5">
+      <div className="text-xs font-bold tracking-widest text-gray-400 uppercase">Registered to attend online</div>
+      {error && <p className="text-sm text-red-600 mt-1">{error}</p>}
+      {rows && (
+        <>
+          <div className="text-3xl font-black text-gray-900">
+            {rows.length} <span className="text-sm font-bold text-gray-400">registered · {joined} joined</span>
+          </div>
+          {rows.length > 0 && (
+            <div className="mt-2">
+              <button onClick={() => setShow(s => !s)}
+                className="text-xs font-bold text-gray-500 hover:text-gray-700 underline">
+                {show ? 'Hide' : 'Show'} online registrants
+              </button>
+              {show && (
+                <div className="mt-2 border border-gray-200 rounded-lg overflow-hidden">
+                  {[...rows].sort((a, b) => a.name.localeCompare(b.name)).map((r, i) => (
+                    <div key={r.member_id} className={`flex items-center justify-between gap-2 px-3 py-1.5 text-sm ${i % 2 ? 'bg-gray-50' : 'bg-white'}`}>
+                      <span className="text-gray-700 truncate">{r.name} <span className="text-gray-400 text-xs">{r.email}</span></span>
+                      {r.joined && <span className="text-xs font-bold px-2 py-0.5 rounded-full border bg-purple-50 text-purple-700 border-purple-200">🎥 Joined</span>}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
 function SecretaryCheckIn({ meeting, onChange }) {
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
@@ -627,33 +685,45 @@ function MeetingModal({ meeting, onClose, onSaved }) {
     kind: meeting?.kind || 'AGM',
     meeting_date: meeting?.meeting_date ? meeting.meeting_date.slice(0, 16) : '',
     location: meeting?.location || '',
-    virtual_join_url: meeting?.virtual_join_url || '',
+    virtual_join_url: '',
     notes: meeting?.notes || '',
   })
   const [saving, setSaving] = useState(false)
   const set = k => v => setForm(f => ({ ...f, [k]: v }))
+
+  // The Meet link is stored privately — fetch it for editing. Until it has
+  // loaded we don't save it, so a failed fetch can't wipe the stored link.
+  const [linkLoaded, setLinkLoaded] = useState(isNew)
+  useEffect(() => {
+    if (!meeting?.id) return
+    agmAdmin('getLink', { meetingId: meeting.id })
+      .then(d => { setForm(f => ({ ...f, virtual_join_url: d.url || '' })); setLinkLoaded(true) })
+      .catch(e => toast(`Couldn't load the Meet link: ${e.message}`, 'error'))
+  }, [meeting?.id])
 
   const save = async () => {
     if (!form.title.trim()) { toast('Title required', 'error'); return }
     if (!form.meeting_date) { toast('Meeting date required', 'error'); return }
     setSaving(true)
     try {
+      const { virtual_join_url, ...rest } = form
       const payload = {
-        ...form,
+        ...rest,
         title: form.title.trim(),
         meeting_date: new Date(form.meeting_date).toISOString(),
         location: form.location.trim() || null,
-        virtual_join_url: form.virtual_join_url.trim() || null,
         notes: form.notes.trim() || null,
       }
       if (isNew) {
         const { data, error } = await supabase.from('agm_meetings').insert(payload).select('id').single()
         if (error) throw error
+        await agmAdmin('setLink', { meetingId: data.id, url: virtual_join_url })
         toast('Meeting created')
         onSaved(data.id)
       } else {
         const { error } = await supabase.from('agm_meetings').update(payload).eq('id', meeting.id)
         if (error) throw error
+        if (linkLoaded) await agmAdmin('setLink', { meetingId: meeting.id, url: virtual_join_url })
         toast('Meeting saved')
         onSaved(meeting.id)
       }
@@ -692,9 +762,10 @@ function MeetingModal({ meeting, onClose, onSaved }) {
               placeholder="e.g. Tairua RSA"
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" />
           </Field>
-          <Field label="Virtual join URL">
+          <Field label="Google Meet link (private: only registered members see it, from 1 hour before the start)">
             <input value={form.virtual_join_url} onChange={e => set('virtual_join_url')(e.target.value)}
-              placeholder="Zoom / Teams link"
+              disabled={!linkLoaded}
+              placeholder="https://meet.google.com/…"
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" />
           </Field>
           <Field label="Notes (members will see this)">

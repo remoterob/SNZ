@@ -1265,6 +1265,7 @@ export default function App() {
       <Route path="/membership/*"           element={<MembershipRouter />} />
       <Route path="/membership/invited"       element={<MembershipRouter />} />
       <Route path="/nationals"              element={<NationalsPage />} />
+      <Route path="/nationals/agm-online"   element={<NationalsPage />} />
       <Route path="/mudgeway"               element={<MudgewayPage />} />
       <Route path="/mudgeway/challenge"      element={<MudgewayChallenge />} />
       <Route path="/mudgeway/challenge/:id/respond" element={<MudgewayRespond />} />
