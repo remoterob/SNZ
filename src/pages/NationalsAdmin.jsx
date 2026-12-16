@@ -1480,6 +1480,9 @@ function WeighInPanel({ team, divId, day, fishList, allWeighins, compId, onSaved
     && (!isOpen || (w.day || 1) === day))
 
   const instancesFor = f => (f.allow_multiples ? (f.max_count || 1) : 1)
+  // Alphabetical so the weighmaster can find a species quickly under pressure.
+  const sortedFish = [...fishList].sort((a, b) =>
+    (a.species_name || '').localeCompare(b.species_name || '', 'en', { sensitivity: 'base' }))
 
   const [caught, setCaught] = useState(() => {
     const m = {}
@@ -1502,7 +1505,7 @@ function WeighInPanel({ team, divId, day, fishList, allWeighins, compId, onSaved
     for (let inst = 1; inst <= instancesFor(f); inst++) {
       const key = `${f.id}-${inst}`
       if (!caught[key]) continue
-      s += calcNatPts(f, f.weigh_separately ? (weights[key] || 0) : 0)
+      s += calcNatPts(f, weights[key] || 0)
     }
     return sum + s
   }, 0) + calcBulkBonus(bulkKg)
@@ -1523,8 +1526,11 @@ function WeighInPanel({ team, divId, day, fishList, allWeighins, compId, onSaved
         rows.push({
           competition_id: compId, team_id: team.id, division: divId, ...dayField,
           fish_id: f.id, fish_name: f.species_name,
-          weight_kg: f.weigh_separately ? (parseFloat(weights[key]) || null) : null,
-          points_awarded: calcNatPts(f, f.weigh_separately ? (weights[key] || 0) : 0),
+          // Any fish can be weighed on its own (needed for heaviest-fish
+          // trophies). Its weight scores 10 pts/kg, capped at max_weight_kg
+          // (8 kg = 80 pts); fish without a weight are covered by the bulk total.
+          weight_kg: parseFloat(weights[key]) || null,
+          points_awarded: calcNatPts(f, weights[key] || 0),
           instance: inst, is_bulk: false, weighed_at: new Date().toISOString(),
         })
       }
@@ -1559,7 +1565,7 @@ function WeighInPanel({ team, divId, day, fishList, allWeighins, compId, onSaved
         <div className="p-6 text-center text-gray-400 text-sm">No species in the {DIV_LABELS[divId]} fish list. Add species in the Fish Lists tab first.</div>
       ) : (
         <div className="p-4 space-y-2">
-          {fishList.map(f => {
+          {sortedFish.map(f => {
             const instances = instancesFor(f)
             return Array.from({ length: instances }, (_, i) => i + 1).map(inst => {
               const key = `${f.id}-${inst}`
@@ -1572,21 +1578,25 @@ function WeighInPanel({ team, divId, day, fishList, allWeighins, compId, onSaved
                     <span className="font-semibold text-gray-900 flex-1 text-sm">{f.species_name}{instances > 1 ? ` #${inst}` : ''}</span>
                     <span className="text-xs text-gray-400 flex-shrink-0">{f.points} pts base</span>
                   </label>
-                  {caught[key] && f.weigh_separately && (
-                    <div className="mt-2 ml-7 flex items-center gap-2">
-                      <input type="number" min="0" step="0.1"
-                        value={weights[key] || ''}
-                        onChange={e => setWeights(prev => ({ ...prev, [key]: e.target.value }))}
-                        placeholder="0.0"
-                        className="w-24 border border-amber-300 rounded-lg px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-300" />
-                      <span className="text-xs text-gray-500">kg</span>
-                      <span className="text-xs font-black ml-auto" style={{ color: SNZ_BLUE }}>
-                        = {calcNatPts(f, weights[key] || 0)} pts
-                      </span>
+                  {caught[key] && (
+                    <div className="mt-2 ml-7">
+                      <div className="flex items-center gap-2">
+                        <input type="number" min="0" step="0.1"
+                          value={weights[key] || ''}
+                          onChange={e => setWeights(prev => ({ ...prev, [key]: e.target.value }))}
+                          placeholder="0.0"
+                          className={`w-24 border rounded-lg px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 ${f.weigh_separately ? 'border-amber-300 focus:ring-amber-300' : 'border-gray-300 focus:ring-blue-300'}`} />
+                        <span className="text-xs text-gray-500">kg</span>
+                        <span className="text-xs font-black ml-auto" style={{ color: SNZ_BLUE }}>
+                          = {calcNatPts(f, weights[key] || 0)} pts
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-gray-400 mt-1">
+                        {f.weigh_separately
+                          ? 'Weigh separately. Counts up to ' + (parseFloat(f.max_weight_kg) || 8) + ' kg.'
+                          : 'Optional. Weigh on its own (counts up to ' + (parseFloat(f.max_weight_kg) || 8) + ' kg), or leave blank and include it in the total below.'}
+                      </p>
                     </div>
-                  )}
-                  {caught[key] && !f.weigh_separately && (
-                    <p className="text-xs font-bold mt-1 ml-7" style={{ color: SNZ_BLUE }}>{f.points} pts (fixed)</p>
                   )}
                 </div>
               )
@@ -1594,7 +1604,8 @@ function WeighInPanel({ team, divId, day, fishList, allWeighins, compId, onSaved
           })}
 
           <div className="border border-gray-200 rounded-xl p-3">
-            <p className="text-sm font-semibold text-gray-700 mb-2">Total weight (max for any one fish is 8kg)</p>
+            <p className="text-sm font-semibold text-gray-700">Total weight of the rest of the catch</p>
+            <p className="text-xs text-gray-500 mb-2">Only fish <strong>without</strong> their own weight above. Don't include any fish that was weighed individually. Max for any one fish is 8 kg.</p>
             <div className="flex items-center gap-2">
               <input type="number" min="0" step="0.1" value={bulkKg}
                 onChange={e => setBulkKg(e.target.value)} placeholder="0.0"
