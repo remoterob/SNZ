@@ -2,6 +2,8 @@ import { useState, useEffect, useMemo } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useMemberSession } from '../components/MemberAuthGate'
+import AGMOnlineCard from '../components/AGMOnlineCard'
+import { AGM_START_CAVEAT } from '../lib/agm'
 
 const SNZ_BLUE = '#2B6CB0'
 
@@ -233,10 +235,11 @@ function MeetingView({ meetingId, navigate }) {
             <h1 className="text-2xl font-black text-gray-900">{meeting.title}</h1>
             <p className="text-sm text-gray-500 mt-1">{fmtDate(meeting.meeting_date)}</p>
             {meeting.location && <p className="text-sm text-gray-500">📍 {meeting.location}</p>}
-            {meeting.virtual_join_url && (
-              <p className="text-sm mt-2 break-all">
-                🔗 <span className="text-blue-600 font-semibold">{meeting.virtual_join_url}</span>
-              </p>
+            {meeting.kind === 'AGM' && meeting.status !== 'closed' && (
+              <p className="text-xs font-semibold text-amber-700 mt-1">Start time is {AGM_START_CAVEAT}.</p>
+            )}
+            {meeting.virtual_enabled && meeting.status !== 'closed' && (
+              <p className="text-sm mt-2 text-blue-700 font-semibold">🎥 You can attend this meeting online — see below.</p>
             )}
           </div>
           <button
@@ -255,6 +258,8 @@ function MeetingView({ meetingId, navigate }) {
       </header>
 
       <div className="max-w-3xl mx-auto p-6 space-y-4">
+        {meeting.virtual_enabled && <AGMOnlineCard meeting={meeting} />}
+
         {/* Attendance + quorum */}
         <div className="rounded-2xl border-2 border-gray-100 bg-white p-5 flex items-center justify-between gap-4">
           <div>

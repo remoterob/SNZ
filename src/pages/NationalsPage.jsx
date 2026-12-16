@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useMemberSession } from '../components/MemberAuthGate'
 import CompCopilotFAB from './CompCopilotFAB'
 import SponsorBar, { HostedBy } from '../components/SponsorBar'
+import AGMOnlineCard from '../components/AGMOnlineCard'
+import { AGM_ONLINE_PATH, AGM_START_CAVEAT } from '../lib/agm'
 
 const SNZ_BLUE = '#2B6CB0'
 const SNZ_DARK = '#1e3a5f'
@@ -151,6 +153,8 @@ function feeFor(nat, id) {
 // ── Nationals Public Page ────────────────────────────────────────────────────
 export default function NationalsPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const isAgmOnlineLink = location.pathname.replace(/\/$/, '') === AGM_ONLINE_PATH
   const { member, session } = useMemberSession()
   const [nationals, setNationals] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -162,7 +166,7 @@ export default function NationalsPage() {
   // The 2027 AGM runs during Nationals week — link straight to its motions
   // page once it's published on the Hub (falls back to the AGM list).
   useEffect(() => {
-    supabase.from('agm_meetings').select('id, status')
+    supabase.from('agm_meetings').select('id, title, kind, status, meeting_date, virtual_enabled')
       .eq('kind', 'AGM')
       .in('status', ['published', 'open'])
       .gte('meeting_date', '2027-01-01')
@@ -171,6 +175,22 @@ export default function NationalsPage() {
       .limit(1)
       .then(({ data }) => setAgmMeeting(data?.[0] || null))
   }, [])
+
+  // Newsletter deep link (/nationals/agm-online): open the overview and
+  // scroll to the online-attendance card once it has rendered.
+  useEffect(() => {
+    if (!isAgmOnlineLink || !agmMeeting) return
+    setActiveTab('overview')
+    const t = setTimeout(() => {
+      document.getElementById('agm-online')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 150)
+    return () => clearTimeout(t)
+  }, [isAgmOnlineLink, agmMeeting])
+
+  const goToAgmOnline = () => {
+    setActiveTab('overview')
+    setTimeout(() => document.getElementById('agm-online')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+  }
 
   useEffect(() => {
     supabase
@@ -240,12 +260,13 @@ export default function NationalsPage() {
         <div className="mb-6 flex flex-wrap justify-center gap-2">
           <button onClick={() => setActiveTab('overview')}
             className="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 text-white font-bold text-sm px-4 py-2 rounded-full border border-white/30 transition">
-            🗳️ SNZ AGM · 6pm Thu 21 Jan · Tairua Rugby Club
+            🗳️ SNZ AGM · 6pm Thu 21 Jan* · Tairua Rugby Club &amp; online
           </button>
           <button onClick={() => setActiveTab('overview')}
             className="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 text-white font-bold text-sm px-4 py-2 rounded-full border border-white/30 transition">
             🏆 Prize Giving & Dinner · Sat 23 Jan · Tairua Rugby Club
           </button>
+          <p className="w-full text-center text-xs text-blue-100/80">* AGM start is {AGM_START_CAVEAT}.</p>
         </div>
 
         <div className="flex flex-wrap gap-3 justify-center">
@@ -299,7 +320,8 @@ export default function NationalsPage() {
                 <span className="text-3xl flex-shrink-0">🗳️</span>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-black text-amber-700 uppercase tracking-widest mb-1">SNZ Annual General Meeting</p>
-                  <h2 className="text-xl font-black text-gray-900 mb-2">6pm, Thursday 21 January 2027</h2>
+                  <h2 className="text-xl font-black text-gray-900 mb-1">6pm, Thursday 21 January 2027</h2>
+                  <p className="text-xs font-semibold text-amber-800 mb-2">Start time is {AGM_START_CAVEAT}.</p>
                   <p className="text-gray-700 text-sm leading-relaxed">
                     <strong>Tairua Rugby Club</strong>, 2 Manaia Road, Tairua 3508.
                     All members are welcome — come along during Nationals week and have your say.
@@ -315,10 +337,19 @@ export default function NationalsPage() {
                       style={{ background: SNZ_BLUE }}>
                       {agmMeeting?.status === 'open' ? '● Voting open — join the meeting →' : 'View AGM motions & meeting →'}
                     </button>
+                    {agmMeeting && (
+                      <button onClick={goToAgmOnline}
+                        className="text-xs font-bold px-3 py-1.5 rounded-lg border border-amber-300 text-amber-800 bg-white hover:bg-amber-100 transition">
+                        🎥 Can't make it? Attend online
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
             </div>
+
+            {/* Online AGM attendance (deep link: /nationals/agm-online) */}
+            {agmMeeting && <AGMOnlineCard id="agm-online" meeting={agmMeeting} />}
 
             {/* Prize giving callout */}
             <div className="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-5 sm:p-6">
