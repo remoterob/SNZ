@@ -10,6 +10,7 @@ import CheckInRollCall, { NATIONALS_CHECKIN_EVENTS, teamInNationalsEvent } from 
 import SponsorBar, { SponsorUploadSlot } from '../components/SponsorBar'
 import SocialCardExporter from '../components/SocialCardExporter'
 import TeamPhotoCapture from '../components/TeamPhotoCapture'
+import { printWeighInSheet } from '../lib/weighInSheet'
 
 const SNZ_BLUE = '#2B6CB0'
 // A diver manually marked 'waived' (cash at the door, comped entry) counts
@@ -1796,6 +1797,16 @@ function StandardDivisionResults({ divId, comp, teams, fishLists, allWeighins, o
     if (selectedTeam) panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [selectedTeam?.id])
 
+  const printSheet = () => printWeighInSheet({
+    title: `${comp.name || 'Nationals'} — ${DIV_LABELS[divId] || divId}`,
+    subtitle: isOpen ? `Day ${selectedDay} weigh-in` : 'Weigh-in',
+    teams: [...divTeams].sort((a, b) => (a.team_name || '').localeCompare(b.team_name || '')).map(t => ({
+      name: t.team_name,
+      divers: `${t._d1?.name || ''}${!t.nationals_event?.is_individual && (t._d2?.name || t.diver2_email) ? ` & ${t._d2?.name || t.diver2_email}` : ''}`,
+    })),
+    fish: fishList,
+  })
+
   const dayWeighedCount = d => divTeams.filter(t => allWeighins.some(w =>
     w.team_id === t.id && w.division === divId && (w.day || 1) === d)).length
 
@@ -1819,7 +1830,13 @@ function StandardDivisionResults({ divId, comp, teams, fishLists, allWeighins, o
 
         <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
           <div className="px-4 py-3 border-b border-gray-100 bg-gray-50">
-            <h3 className="font-bold text-gray-900">Competitors{isOpen ? ` — Day ${selectedDay}` : ''}</h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-bold text-gray-900">Competitors{isOpen ? ` — Day ${selectedDay}` : ''}</h3>
+              <button onClick={printSheet}
+                className="px-2.5 py-1 rounded-lg text-xs font-bold border border-gray-300 text-gray-600 hover:bg-white flex-shrink-0">
+                🖨 Print {isOpen ? `Day ${selectedDay} ` : ''}sheet
+              </button>
+            </div>
             <p className="text-xs text-gray-400 mt-0.5">
               {divTeams.length} teams · {fishList.length} species in list · Click a team to weigh in
             </p>
