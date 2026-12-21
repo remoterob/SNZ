@@ -1,10 +1,9 @@
-import SeaTemperaturePage from './pages/SeaTemperaturePage'
 import React, { useState, useEffect, useMemo } from 'react'
 import { Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom'
 import { supabase, isAdmin, isBingoAdmin, isNationalsAdmin } from './lib/supabase'
 import { useAnalytics } from './lib/useAnalytics'
 import PWAInstallPrompt from './components/PWAInstallPrompt'
-import { useMemberSession, MemberAuthGate } from './components/MemberAuthGate'
+import { useMemberSession } from './components/MemberAuthGate'
 
 import PublicLeaderboard from './pages/PublicLeaderboard'
 import AdminLogin from './pages/AdminLogin'
@@ -74,6 +73,7 @@ const GrassrootsSubmit = React.lazy(() => import('./pages/GrassrootsSubmit'))
 const GrassrootsAdmin = React.lazy(() => import('./pages/GrassrootsAdmin'))
 const InformedLibrary = React.lazy(() => import('./pages/InformedPage').then(m => ({ default: m.InformedLibrary })))
 const InformedArticle = React.lazy(() => import('./pages/InformedPage').then(m => ({ default: m.InformedArticle })))
+const SeaTemperaturePage = React.lazy(() => import('./pages/SeaTemperaturePage'))
 const lazyPage = (el) => <React.Suspense fallback={<div className="p-8 text-center text-sm text-gray-400">Loading…</div>}>{el}</React.Suspense>
 
 // Redirect that keeps the query string, e.g. /grassroots?club=x → /clubs?club=x.
@@ -85,16 +85,7 @@ import { divsOf, inDivision } from './lib/recordDivisions'
 import { ARTICLES as INFORMED_ARTICLES } from './lib/informedArticles'
 const INFORMED_ARTICLE_COUNT = INFORMED_ARTICLES.length
 
-function SeaTemperatureAccess() {
-  const { session, member, loading } = useMemberSession()
-  const navigate = useNavigate()
-  if (loading) return <div className="max-w-xl mx-auto p-8">Checking membership…</div>
-  if (!session) return <div className="max-w-xl mx-auto p-8"><MemberAuthGate message="Sign in with a paid-up SNZ membership to view sea temperatures." /></div>
-  if (member?.id !== session.user?.id || member?.membership_status !== 'active' || member?.payment_status !== 'paid') return <div className="max-w-xl mx-auto p-8"><h1 className="text-xl font-bold mb-3">Paid-up membership required</h1><p className="mb-4">Sea temperatures are available to paid-up, active SNZ members. Check or renew your membership to continue.</p><button className="font-bold text-blue-700 underline" onClick={() => navigate('/membership')}>View membership</button></div>
-  return <SeaTemperaturePage />
-  }
-  
-  function ProtectedRoute({ children }) {
+function ProtectedRoute({ children }) {
   const location = useLocation()
   if (!isAdmin()) return <Navigate to="/admin/login" state={{ from: location.pathname }} replace />
   return children
@@ -966,7 +957,7 @@ function SNZHub() {
       onClick: () => navigate('/sea-temperature'),
       icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={SNZ_BLUE} strokeWidth="1.8" strokeLinecap="round"><path d="M2 12c2-2 4-2 6 0s4 2 6 0 4-2 6 0 2 1 2 1" /><path d="M2 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0 2 1 2 1" /></svg>,
       status: 'live',
-      summary: 'For paid-up SNZ members',
+      summary: 'Open to everyone · updated daily',
     },
     {
       title: 'Catfish Cull',
@@ -1227,7 +1218,7 @@ export default function App() {
   return (
     <>
     <Routes>
-      <Route path="/sea-temperature" element={<SeaTemperatureAccess />} />
+      <Route path="/sea-temperature" element={lazyPage(<SeaTemperaturePage />)} />
       <Route path="/"              element={<SNZHub />} />
       <Route path="/records"       element={<NZRecordsPage />} />
       <Route path="/apply"         element={<RecordApplication />} />

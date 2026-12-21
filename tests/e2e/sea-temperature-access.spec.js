@@ -1,34 +1,75 @@
 import { test, expect } from '@playwright/test'
-const userId = '11111111-1111-4111-8111-111111111111'
-const session = { access_token: 'test-token', refresh_token: 'test-refresh', expires_at: 4102444800, expires_in: 3600, token_type: 'bearer', user: { id: userId, email: 'member@example.test' } }
-async function mockMember(page, member) {
-  await page.addInitScript((value) => localStorage.setItem('sb-127-auth-token', JSON.stringify(value)), session)
-  await page.route('**/rest/v1/members*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(member) }))
+import { deflateSync, crc32 } from 'node:zlib'
+
+// A solid 256 x 256 PNG standing in for a NASA temperature tile.
+function solidTile([r, g, b]) {
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type), data])
+    const out = Buffer.alloc(body.length + 8)
+    out.writeUInt32BE(data.length, 0)
+    body.copy(out, 4)
+    out.writeUInt32BE(crc32(body), body.length + 4)
+    return out
+  }
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(256, 0)
+  header.writeUInt32BE(256, 4)
+  header.set([8, 2], 8)
+  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(768, Buffer.from([r, g, b]))])
+  const pixels = deflateSync(Buffer.concat(Array(256).fill(row)))
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', header), chunk('IDAT', pixels), chunk('IEND', Buffer.alloc(0))])
 }
-test('Hub panel links to the sign-in gate for direct and panel access', async ({ page }) => {
+
+const headers = { 'access-control-allow-origin': '*' }
+async function mockNasa(page, { dates = '2002-06-01/2026-12-20/P1D' } = {}) {
+  const requests = { tiles: 0, other: [] }
+  await page.route(/open-meteo\.com|openstreetmap\.org/, route => { requests.other.push(route.request().url()); return route.abort() })
+  await page.route('https://gibs.earthdata.nasa.gov/**', route => {
+    const url = route.request().url()
+    if (url.includes('all.xml')) return route.fulfill({ headers, contentType: 'text/xml', body: `<a><Domain>${dates}</Domain></a>` })
+    if (url.includes('colormaps')) return route.fulfill({ headers, contentType: 'text/xml', body: '<ColorMap><ColorMapEntry rgb="0,0,0" transparent="true"/><ColorMapEntry rgb="43,142,221" value="[15.00,15.15)"/></ColorMap>' })
+    requests.tiles++
+    return route.fulfill({ headers, contentType: 'image/png', body: solidTile([43, 142, 221]) })
+  })
+  return requests
+}
+
+test('anyone can open the page from the Hub without signing in', async ({ page }) => {
+  await mockNasa(page)
   await page.goto('/')
   await page.getByText('Sea Temperature', { exact: true }).click()
   await expect(page).toHaveURL(/\/sea-temperature$/)
-  await expect(page.getByText('Sign in with a paid-up SNZ membership to view sea temperatures.')).toBeVisible()
-  await page.reload()
-  await expect(page.getByText('Sign in with a paid-up SNZ membership to view sea temperatures.')).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Sea-surface temperature' })).toHaveCount(0)
-})
-for (const [name, member] of [
-  ['unpaid', { id: userId, membership_status: 'active', payment_status: 'pending' }],
-  ['inactive', { id: userId, membership_status: 'inactive', payment_status: 'paid' }],
-  ['wrong member', { id: '22222222-2222-4222-8222-222222222222', membership_status: 'active', payment_status: 'paid' }],
-  ['missing member', null],
-]) {
-  test(`${name} cannot access the direct URL`, async ({ page }) => {
-    await mockMember(page, member)
-    await page.goto('/sea-temperature')
-    await expect(page.getByRole('heading', { name: 'Paid-up membership required' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Sea-surface temperature' })).toHaveCount(0)
-  })
-}
-test('paid-up active member can access the direct URL', async ({ page }) => {
-  await mockMember(page, { id: userId, membership_status: 'active', payment_status: 'paid' })
-  await page.goto('/sea-temperature')
   await expect(page.getByRole('heading', { name: 'Sea-surface temperature' })).toBeVisible()
+  await expect(page.getByText(/sign in|paid-up/i)).toHaveCount(0)
+})
+
+test('a region shows its NASA reading on the map and in the panel', async ({ page }) => {
+  const requests = await mockNasa(page)
+  await page.goto('/sea-temperature')
+  await page.getByRole('button', { name: 'Auckland / Hauraki Gulf' }).click()
+  await expect(page.locator('.sea-temperature-reading')).toHaveText('15.1°C')
+  await expect(page.locator('section').getByText('15.1°C')).toBeVisible()
+  await expect(page.getByText('Estimate for 20 December 2026')).toBeVisible()
+  expect(requests.other).toEqual([])
+})
+
+test('refreshing updates the reading without rebuilding the map colours', async ({ page }) => {
+  await mockNasa(page)
+  await page.goto('/sea-temperature')
+  await page.getByRole('button', { name: 'Taranaki' }).click()
+  await expect(page.locator('.sea-temperature-reading')).toHaveText('15.1°C')
+  await page.waitForTimeout(1000)
+  await page.evaluate(() => document.querySelectorAll('canvas.leaflet-tile').forEach(tile => { tile.dataset.kept = 'yes' }))
+  await page.getByRole('button', { name: 'Refresh' }).click()
+  await page.waitForTimeout(500)
+  await expect(page.locator('.sea-temperature-reading')).toHaveText('15.1°C')
+  expect(await page.locator('canvas.leaflet-tile:not([data-kept])').count()).toBe(0)
+  expect(await page.locator('canvas.leaflet-tile[data-kept]').count()).toBeGreaterThan(0)
+})
+
+test('says so when NASA data is unavailable', async ({ page }) => {
+  await page.route('https://gibs.earthdata.nasa.gov/**', route => route.abort())
+  await page.goto('/sea-temperature')
+  await page.getByRole('button', { name: 'Taranaki' }).click()
+  await expect(page.getByText('Temperature data is unavailable right now. Please try again.')).toBeVisible()
 })

@@ -21,4 +21,8 @@
   background: #555;
 }
 
-.sea-temperature-base { filter: grayscale(1) invert(1) brightness(.75); }
+.sea-temperature-map.leaflet-container { background: #d5dee5; }
+.leaflet-tooltip.sea-temperature-reading { padding: 4px 10px; border: 0; border-radius: 8px; background: #0f172a; color: #fff; font: 700 15px/20px system-ui, sans-serif; }
+.leaflet-tooltip-top.sea-temperature-reading::before { border-top-color: #0f172a; }
+.sea-temperature-place i { position: absolute; left: -2.5px; top: -2.5px; width: 5px; height: 5px; border-radius: 50%; background: #1e293b; }
+.sea-temperature-place span { position: absolute; left: 6px; top: -8px; white-space: nowrap; font: 600 11px/16px system-ui, sans-serif; color: #1e293b; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; }
