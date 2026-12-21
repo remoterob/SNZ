@@ -1,3 +1,4 @@
+import SeaTemperaturePage from './pages/SeaTemperaturePage'
 import React, { useState, useEffect, useMemo } from 'react'
 import { Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom'
 import { supabase, isAdmin, isBingoAdmin, isNationalsAdmin } from './lib/supabase'
@@ -1230,6 +1231,7 @@ export default function App() {
   return (
     <>
     <Routes>
+      <Route path="/sea-temperature" element={<SeaTemperaturePage />} />
       <Route path="/"              element={<SNZHub />} />
       <Route path="/records"       element={<NZRecordsPage />} />
       <Route path="/apply"         element={<RecordApplication />} />
