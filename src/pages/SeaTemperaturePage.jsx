@@ -132,7 +132,7 @@ export default function SeaTemperaturePage() {
       ...region,
       region: true
     })} className="rounded-full border border-sky-200 bg-white px-3 py-2 text-sm text-sky-900 hover:bg-sky-50 focus:outline-2 focus:outline-sky-600">{region.name}</button>)}</div>;
-  const mapView = <MapContainer center={[-41, 173.5]} zoom={5} scrollWheelZoom className="h-[520px] w-full rounded-2xl" aria-label="New Zealand sea temperature map"><TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' referrerPolicy="strict-origin-when-cross-origin" /><SeaTemperatureLayer shading={shading} /><PickOnMap onPick={setPoint} /><FlyToRegion point={point} />{point && <CircleMarker center={[point.lat, point.lng]} radius={9} pathOptions={{
+  const mapView = <MapContainer center={[-41, 173.5]} zoom={5} scrollWheelZoom className="h-[520px] w-full rounded-2xl" aria-label="New Zealand sea temperature map"><TileLayer className="sea-temperature-base" url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' referrerPolicy="strict-origin-when-cross-origin" /><SeaTemperatureLayer shading={shading} /><PickOnMap onPick={setPoint} /><FlyToRegion point={point} />{point && <CircleMarker center={[point.lat, point.lng]} radius={9} pathOptions={{
       color: '#0369a1',
       fillColor: '#0ea5e9',
       fillOpacity: 0.8,
