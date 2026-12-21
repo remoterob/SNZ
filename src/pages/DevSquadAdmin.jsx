@@ -19,11 +19,11 @@ const statusMeta = v => STATUSES.find(s => s.value === v) || STATUSES[0]
 // Area visibility switch — see migration 038.
 const AREA_STATES = [
   { value: 'live',   label: 'Live',   pill: 'bg-green-50 text-green-700 border-green-200',
-    desc: 'Shown on the SNZ Hub, and accepting applications.' },
+    desc: 'Page is open and accepting applications.' },
   { value: 'closed', label: 'Closed', pill: 'bg-amber-50 text-amber-700 border-amber-200',
-    desc: 'Still shown on the Hub so people can read about it, but applications are closed.' },
+    desc: 'People with the link can still read about it, but applications are closed.' },
   { value: 'hidden', label: 'Hidden', pill: 'bg-gray-100 text-gray-600 border-gray-200',
-    desc: 'No tile on the Hub, and the page says it isn\'t available.' },
+    desc: 'The page says it isn\'t available.' },
 ]
 
 const ageFrom = (dob) => {
@@ -224,7 +224,7 @@ export default function DevSquadAdmin() {
             <div>
               <h2 className="font-black text-gray-900">Area visibility</h2>
               <p className="text-xs text-gray-400 mt-0.5">
-                Controls the hub tile and the public page at /dev-squad.
+                Controls the public page at /dev-squad. The squad has no tile on the SNZ Hub.
               </p>
             </div>
             {cfg && (

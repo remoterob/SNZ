@@ -918,12 +918,6 @@ function SNZHub() {
       .eq('is_active', true).maybeSingle()
       .then(({ data }) => setBingoCfg(data || null))
   }, [])
-  // Dev Squad visibility switch (migration 038) — 'hidden' removes the tile.
-  const [devSquadCfg, setDevSquadCfg] = useState(null)
-  useEffect(() => {
-    supabase.from('dev_squad_config').select('status').eq('id', 1).maybeSingle()
-      .then(({ data }) => setDevSquadCfg(data || { status: 'hidden' }))
-  }, [])
 
   const bingoWindow = useMemo(() => {
     if (!bingoCfg) return null
@@ -1106,21 +1100,6 @@ function SNZHub() {
       status: 'wrapped',
       summary: 'Results live · Lake Taupō · March 2026',
       hidden: true, // hidden from the hub 2026-11-29; /wfsc route still works
-    },
-    {
-      title: 'Diver Development Squad',
-      desc: devSquadCfg?.status === 'closed'
-        ? 'Identifying and developing the divers who will represent New Zealand on the world stage. Six months of focused training, a boot camp into the 2027 Nationals, and a pathway to the World Champs. Applications for 2026 are now closed — thank you to everyone who applied.'
-        : 'Identifying and developing the divers who will represent New Zealand on the world stage. Six months of focused training, a boot camp into the 2027 Nationals, and a pathway to the World Champs. Applications are open — you don\'t need to be a current top diver to apply.',
-      onClick: () => navigate('/dev-squad'),
-      icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={SNZ_BLUE} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v6"/><path d="m15.5 4.5-3.5 3.5-3.5-3.5"/><circle cx="12" cy="14" r="4"/><path d="M12 18v4"/><path d="M8 22h8"/></svg>,
-      status: devSquadCfg?.status === 'closed' ? 'soon' : 'live',
-      statusLabel: devSquadCfg?.status === 'closed' ? 'Closed for 2026' : undefined,
-      summary: devSquadCfg?.status === 'closed'
-        ? 'Applications closed for 2026'
-        : 'Applications open — trials November 2026',
-      // Tile disappears entirely until an admin switches the area on.
-      hidden: devSquadCfg?.status !== 'live' && devSquadCfg?.status !== 'closed',
     },
   ]
 
