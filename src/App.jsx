@@ -1,4 +1,3 @@
-import SeaTemperaturePage from './pages/SeaTemperaturePage'
 import React, { useState, useEffect, useMemo } from 'react'
 import { Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom'
 import { supabase, isAdmin, isBingoAdmin, isNationalsAdmin } from './lib/supabase'
@@ -74,6 +73,7 @@ const GrassrootsSubmit = React.lazy(() => import('./pages/GrassrootsSubmit'))
 const GrassrootsAdmin = React.lazy(() => import('./pages/GrassrootsAdmin'))
 const InformedLibrary = React.lazy(() => import('./pages/InformedPage').then(m => ({ default: m.InformedLibrary })))
 const InformedArticle = React.lazy(() => import('./pages/InformedPage').then(m => ({ default: m.InformedArticle })))
+const SeaTemperaturePage = React.lazy(() => import('./pages/SeaTemperaturePage'))
 const lazyPage = (el) => <React.Suspense fallback={<div className="p-8 text-center text-sm text-gray-400">Loading…</div>}>{el}</React.Suspense>
 
 // Redirect that keeps the query string, e.g. /grassroots?club=x → /clubs?club=x.
@@ -91,7 +91,7 @@ function SeaTemperatureAccess() {
   if (loading) return <div className="max-w-xl mx-auto p-8">Checking membership…</div>
   if (!session) return <div className="max-w-xl mx-auto p-8"><MemberAuthGate message="Sign in with a paid-up SNZ membership to view sea temperatures." /></div>
   if (member?.id !== session.user?.id || member?.membership_status !== 'active' || member?.payment_status !== 'paid') return <div className="max-w-xl mx-auto p-8"><h1 className="text-xl font-bold mb-3">Paid-up membership required</h1><p className="mb-4">Sea temperatures are available to paid-up, active SNZ members. Check or renew your membership to continue.</p><button className="font-bold text-blue-700 underline" onClick={() => navigate('/membership')}>View membership</button></div>
-  return <SeaTemperaturePage />
+  return lazyPage(<SeaTemperaturePage />)
   }
   
   function ProtectedRoute({ children }) {
