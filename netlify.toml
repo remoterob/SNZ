@@ -24,6 +24,11 @@
   function = "recipe-seo"
   path = "/inspiration/*"
 
+# Women's workshop: og: preview (photo + title) for shared links.
+[[edge_functions]]
+  function = "women-seo"
+  path = "/women"
+
 [[redirects]]
   from = "/sitemap.xml"
   to = "/.netlify/functions/sitemap"

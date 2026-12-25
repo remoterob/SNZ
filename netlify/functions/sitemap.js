@@ -22,6 +22,7 @@ export const handler = async () => {
     { loc: `${base}/records`,     changefreq: 'weekly',  priority: '0.8', lastmod: today },
     { loc: `${base}/competitions`,changefreq: 'daily',   priority: '0.9', lastmod: today },
     { loc: `${base}/nationals`,   changefreq: 'weekly',  priority: '0.9', lastmod: today },
+    { loc: `${base}/women`,       changefreq: 'weekly',  priority: '0.8', lastmod: today },
     { loc: `${base}/catfish`,     changefreq: 'weekly',  priority: '0.9', lastmod: today },
     { loc: `${base}/big-fish`,    changefreq: 'daily',   priority: '0.7', lastmod: today },
     { loc: `${base}/inspiration`, changefreq: 'weekly',  priority: '0.6', lastmod: today },

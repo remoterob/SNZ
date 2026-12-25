@@ -351,6 +351,19 @@ export default function NationalsPage() {
             {/* Online AGM attendance (deep link: /nationals/agm-online) */}
             {agmMeeting && <AGMOnlineCard id="agm-online" meeting={agmMeeting} />}
 
+            {/* Women's workshop callout */}
+            <div className="bg-pink-50 border-2 border-pink-200 rounded-2xl p-5 sm:p-6">
+              <h2 className="text-xl font-black text-gray-900 mb-1">Women's Competition Strategy Workshop</h2>
+              <p className="text-sm font-bold text-pink-800 mb-2">Wednesday 20 January 2027, full day</p>
+              <p className="text-gray-700 text-sm leading-relaxed">
+                Open to all women, whether or not you're competing at Nationals. Spaces are limited.
+              </p>
+              <button onClick={() => navigate('/women')}
+                className="mt-4 text-xs font-bold px-3 py-1.5 rounded-lg text-white transition" style={{ background: SNZ_BLUE }}>
+                Details and signup →
+              </button>
+            </div>
+
             {/* Prize giving callout */}
             <div className="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-5 sm:p-6">
               <div className="flex items-start gap-4">

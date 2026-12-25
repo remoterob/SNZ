@@ -77,6 +77,13 @@ export default function AdminDashboard() {
       color: 'bg-teal-500'
     },
     {
+      title: "Women's Workshop",
+      description: 'Signups for the 20 January workshop, CSV export, and open or close signups',
+      icon: Users,
+      path: '/admin/women',
+      color: 'bg-pink-600'
+    },
+    {
       title: 'National Spearfishing Survey',
       description: 'Response counts and full CSV export for the 2026 national survey',
       icon: ClipboardList,
