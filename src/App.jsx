@@ -74,6 +74,8 @@ const GrassrootsAdmin = React.lazy(() => import('./pages/GrassrootsAdmin'))
 const InformedLibrary = React.lazy(() => import('./pages/InformedPage').then(m => ({ default: m.InformedLibrary })))
 const InformedArticle = React.lazy(() => import('./pages/InformedPage').then(m => ({ default: m.InformedArticle })))
 const SeaTemperaturePage = React.lazy(() => import('./pages/SeaTemperaturePage'))
+const WomenPage = React.lazy(() => import('./pages/WomenPage'))
+const WomenAdmin = React.lazy(() => import('./pages/WomenAdmin'))
 const lazyPage = (el) => <React.Suspense fallback={<div className="p-8 text-center text-sm text-gray-400">Loading…</div>}>{el}</React.Suspense>
 
 // Redirect that keeps the query string, e.g. /grassroots?club=x → /clubs?club=x.
@@ -976,6 +978,14 @@ function SNZHub() {
       summary: 'Registrations open now',
     },
     {
+      title: 'Women in Spearfishing',
+      desc: "Women's Competition Strategy Workshop · Tairua · 20 Jan 2027, during Nationals. Open to all women, competing or not.",
+      onClick: () => navigate('/women'),
+      icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={SNZ_BLUE} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="5"/><path d="M12 13v8"/><path d="M9 18h6"/></svg>,
+      status: 'live',
+      summary: 'Spaces are limited',
+    },
+    {
       title: 'Mudgeway Trophy',
       desc: 'The inter-club challenge trophy. Any affiliated club can challenge the current holder — the holder sets the date, venue and fish list, and has to be beaten on the day to give it up.',
       onClick: () => navigate('/mudgeway'),
@@ -1242,6 +1252,8 @@ export default function App() {
       <Route path="/admin/national-survey" element={<ProtectedRoute><NationalSurveyAdmin /></ProtectedRoute>} />
       <Route path="/informed"            element={lazyPage(<InformedLibrary />)} />
       <Route path="/informed/:slug"      element={lazyPage(<InformedArticle />)} />
+      <Route path="/women"               element={lazyPage(<WomenPage />)} />
+      <Route path="/admin/women"         element={<ProtectedRoute>{lazyPage(<WomenAdmin />)}</ProtectedRoute>} />
       <Route path="/clubs"               element={lazyPage(<ClubsPage />)} />
       <Route path="/clubs/update"        element={lazyPage(<GrassrootsSubmit />)} />
       <Route path="/clubs/:slug"         element={lazyPage(<ClubProfile />)} />
